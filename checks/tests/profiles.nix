@@ -64,6 +64,9 @@ assert builtins.hasAttr "context7" developerHomeProfileEvaluation.config.program
 assert
   developerHomeProfileEvaluation.config.programs.mcp.servers.cloudflare.url
   == "https://mcp.cloudflare.com/mcp";
+assert
+  developerHomeProfileEvaluation.config.programs.mcp.servers.n8n.url
+  == "https://n8n.qf0xb.de/mcp-server/http";
 assert developerHomeProfileEvaluation.config.programs.antigravity-cli.enable;
 assert developerHomeProfileEvaluation.config.programs.antigravity-cli.enableMcpIntegration;
 assert builtins.all

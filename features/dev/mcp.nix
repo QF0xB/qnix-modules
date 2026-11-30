@@ -82,6 +82,11 @@
           codegraph = {
             command = "${codegraphMcp}/bin/qnix-codegraph-mcp";
           };
+          # Self-hosted n8n instance MCP server; authenticates through OAuth on
+          # first use.
+          n8n = {
+            url = "https://n8n.qf0xb.de/mcp-server/http";
+          };
         }
         // lib.optionalAttrs (githubServer != null) {
           github = githubServer // {
