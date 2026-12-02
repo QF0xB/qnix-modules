@@ -70,10 +70,29 @@ assert gitHomeEvaluation.config.programs.git.settings.alias.ci == "commit";
 assert gitHomeEvaluation.config.programs.gh.enable;
 assert gitHomeEvaluation.config.programs.gh.settings.git_protocol == "ssh";
 assert pkgs.lib.hasInfix "Host github.com" gitHomeEvaluation.config.home.file.".ssh/config".text;
-assert
-  pkgs.lib.hasInfix "IdentityFile /run/secrets/github-ssh-key"
-    gitHomeEvaluation.config.home.file.".ssh/config".text;
+assert pkgs.lib.hasInfix "IdentityFile /run/secrets/github-ssh-key"
+  gitHomeEvaluation.config.home.file.".ssh/config".text;
 assert pkgs.lib.hasInfix "IdentitiesOnly yes" gitHomeEvaluation.config.home.file.".ssh/config".text;
+assert gitSshSigningHomeEvaluation.config.programs.git.signing.format == "ssh";
+assert gitSshSigningHomeEvaluation.config.programs.git.signing.signByDefault;
+assert
+  gitSshSigningHomeEvaluation.config.programs.git.signing.key
+  == "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test";
+assert pkgs.lib.hasSuffix "qnix-git-ssh-keygen"
+  gitSshSigningHomeEvaluation.config.programs.git.signing.signer;
+assert pkgs.lib.hasSuffix "git-allowed-signers"
+  gitSshSigningHomeEvaluation.config.programs.git.settings.gpg.ssh.allowedSignersFile;
+assert pkgs.lib.hasInfix "format = \"ssh\""
+  gitSshSigningHomeEvaluation.config.xdg.configFile."git/config".text;
+assert pkgs.lib.hasInfix "allowedSignersFile = "
+  gitSshSigningHomeEvaluation.config.xdg.configFile."git/config".text;
+assert
+  gitSshIntegratedEvaluation.config.home-manager.users.check.programs.git.signing.format == "ssh";
+assert
+  gitSshIntegratedEvaluation.config.home-manager.users.check.programs.git.signing.key
+  == "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test";
+assert pkgs.lib.hasSuffix "git-allowed-signers"
+  gitSshIntegratedEvaluation.config.home-manager.users.check.programs.git.settings.gpg.ssh.allowedSignersFile;
 assert
   direnvFeature.supportedEnvironments == [
     "nixos"

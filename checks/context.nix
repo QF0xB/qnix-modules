@@ -696,13 +696,10 @@ let
     ++ bitwardenFeature.__homeModuleFor "standalone-home"
   );
   bitwardenWithoutNoctaliaHomeEvaluation = mkHome (
-    bitwardenFeature.optionModules
-    ++ bitwardenFeature.__homeModuleFor "standalone-home"
+    bitwardenFeature.optionModules ++ bitwardenFeature.__homeModuleFor "standalone-home"
   );
   bitwardenNixosEvaluation = mkNixos (
-    persistFeature.optionModules
-    ++ bitwardenFeature.optionModules
-    ++ bitwardenFeature.nixosModules
+    persistFeature.optionModules ++ bitwardenFeature.optionModules ++ bitwardenFeature.nixosModules
   );
   musicNixosEvaluation = mkNixos (
     persistFeature.optionModules ++ musicFeature.optionModules ++ musicFeature.nixosModules
@@ -779,6 +776,47 @@ let
           githubTokenPath = "/run/secrets/github-token";
           githubSshIdentityFile = "/run/secrets/github-ssh-key";
           aliases.ci = "commit";
+        };
+      }
+    ]
+  );
+  gitSshSigningHomeEvaluation = mkHome (
+    gitFeature.optionModules
+    ++ gitFeature.__homeModuleFor "standalone-home"
+    ++ [
+      {
+        qnix.dev.git = {
+          userName = "QNix Check";
+          userEmail = "check@example.test";
+          signingFormat = "ssh";
+          signingKey = "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test";
+          allowedSigners = [
+            "check@example.test namespaces=\"git\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test"
+          ];
+        };
+      }
+    ]
+  );
+  gitSshIntegratedEvaluation = mkNixos (
+    [ home-manager.nixosModules.home-manager ]
+    ++ persistFeature.optionModules
+    ++ gitFeature.optionModules
+    ++ gitFeature.nixosModules
+    ++ [
+      {
+        qnix.dev.git = {
+          userName = "QNix Check";
+          userEmail = "check@example.test";
+          signingFormat = "ssh";
+          signingKey = "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test";
+          allowedSigners = [
+            "check@example.test namespaces=\"git\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey check@example.test"
+          ];
+        };
+        home-manager.extraSpecialArgs = { inherit pkgs; };
+        home-manager.users.check = {
+          home.stateVersion = "26.11";
+          imports = gitFeature.optionModules ++ gitFeature.__homeModuleFor "integrated-home";
         };
       }
     ]
@@ -1081,6 +1119,8 @@ in
     aiToolsHomeEvaluation
     gitNixosEvaluation
     gitHomeEvaluation
+    gitSshSigningHomeEvaluation
+    gitSshIntegratedEvaluation
     direnvNixosEvaluation
     direnvHomeEvaluation
     nhEvaluation
