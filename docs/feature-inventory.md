@@ -134,6 +134,7 @@ confirmation.
 
 | Feature                | Likely environment | Profiles       | Dependencies           | Persistence | Status  | Notes                                                   |
 |------------------------|--------------------|----------------|------------------------|-------------|---------|---------------------------------------------------------|
+| `pentest.ghidra`       | NixOS + integrated and standalone Home | `pentesting` | — | `.ghidra`, `.config/ghidra`, `ghidra-projects` | implemented | Ghidra reverse-engineering suite |
 | `pentest.gpu-cracking` | NixOS              | `pentest-host` | GPU hardware           | —           | planned | Host-only GPU cracking tasks                            |
 | `pentest.hash-testing` | NixOS              | `pentest-host` | `pentest.gpu-cracking` | —           | planned | Host-only hash testing                                  |
 | `pentest.usb-access`   | NixOS              | `pentest-host` | —                      | —           | planned | Host-side USB/device access for passthrough and capture |

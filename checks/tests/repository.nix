@@ -55,6 +55,7 @@ assert
     "network.firewall"
     "network.netbird"
     "network.networkmanager"
+    "pentest.ghidra"
     "pentest.network"
     "pentest.passwords"
     "pentest.vms"
