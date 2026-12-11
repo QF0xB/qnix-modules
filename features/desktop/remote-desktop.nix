@@ -291,22 +291,46 @@
             fi
           }
 
+          # Runs before the stream output exists, because creating it moves focus onto it.
+          remember_focus() {
+            local name="$1"
+            ensure_hypr_env
+            mkdir -p "$state_dir"
+            hyprctl activeworkspace -j | jq -r '.id' > "$state_dir/focused"
+            # What each monitor showed, focused monitor last, so restore_layout ends on it.
+            hyprctl monitors -j \
+              | jq -r --arg name "$name" '[.[] | select(.name != $name and .activeWorkspace.id > 0)]
+                  | sort_by(.focused) | .[] | .activeWorkspace.id' \
+              > "$state_dir/active"
+          }
+
           apply_layout() {
             local name="$1"
             local layout="$2"
             mkdir -p "$state_dir"
-            rm -f "$state_dir/workspaces" "$state_dir/disabled"
+            rm -f "$state_dir/workspaces" "$state_dir/disabled" "$state_dir/rules"
             case "$layout" in
               primary|exclusive)
                 # Show the workspace in use before the stream, or else the first one with windows.
                 local active target
-                active="$(hyprctl activeworkspace -j | jq -r '.id')"
+                active="$(cat "$state_dir/focused" 2>/dev/null || true)"
                 target="$(hyprctl workspaces -j | jq -r --arg active "$active" --arg name "$name" '
                   [.[] | select(.id > 0 and .monitor != $name and .windows > 0)]
                   | (map(select((.id | tostring) == $active)) + sort_by(.id)) | .[0].id // empty')"
+                if [[ -z "$target" && "$active" =~ ^[0-9]+$ && "$active" -gt 0 ]]; then
+                  target="$active"
+                fi
                 hyprctl workspaces -j \
                   | jq -r --arg name "$name" '.[] | select(.id > 0 and .monitor != $name) | "\(.id) \(.monitor)"' \
                   > "$state_dir/workspaces"
+                # Workspace rules pin workspaces to physical monitors, so workspaces opened during the
+                # stream would land off-screen. Point them at the stream; restore_layout reloads the config.
+                local ws
+                while read -r ws; do
+                  hypr_lua eval "hl.workspace_rule({ workspace = \"$ws\", monitor = \"$name\" })" || true
+                done < <(hyprctl workspacerules -j \
+                  | jq -r --arg name "$name" '.[] | select((.monitor // "") != "" and .monitor != $name) | .workspaceString')
+                touch "$state_dir/rules"
                 local id monitor
                 while read -r id monitor; do
                   hypr_lua dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$name\" })" || true
@@ -332,17 +356,38 @@
               while read -r output; do
                 hypr_lua eval "hl.monitor({ output = \"$output\", disabled = false })" || true
               done < "$state_dir/disabled"
-              # Re-enabled outputs come back at their preferred mode; reloading restores the configured layout.
+            fi
+            if [[ -s "$state_dir/disabled" || -e "$state_dir/rules" ]]; then
+              # Restores the configured monitor layout and workspace rules.
               hyprctl reload >/dev/null
             fi
-            if [[ -s "$state_dir/workspaces" ]]; then
+            if [[ -e "$state_dir/rules" ]]; then
+              # Each workspace goes back to where it was before the stream, or to its rule's monitor
+              # if it was opened during the stream.
+              touch "$state_dir/workspaces"
               local id monitor
               while read -r id monitor; do
                 hypr_lua dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$monitor\" })" 2>/dev/null \
                   || printf 'qnix-remote-display: could not move workspace %s back to %s\n' "$id" "$monitor" >&2
-              done < "$state_dir/workspaces"
+              done < <(jq -rn \
+                --rawfile saved "$state_dir/workspaces" \
+                --argjson workspaces "$(hyprctl workspaces -j)" \
+                --argjson rules "$(hyprctl workspacerules -j)" \
+                --argjson monitors "$(hyprctl monitors -j)" '
+                  ($saved | split("\n") | map(select(length > 0) | split(" ") | {key: .[0], value: .[1]}) | from_entries) as $before
+                  | ($rules | map(select((.monitor // "") != "") | {key: .workspaceString, value: .monitor}) | from_entries) as $pinned
+                  | ($monitors | map(.name)) as $present
+                  | $workspaces[] | select(.id > 0) | (.id | tostring) as $id
+                  | ($before[$id] // $pinned[$id]) as $to
+                  | select($to != null and $to != .monitor and ($present | index($to)))
+                  | "\($id) \($to)"')
+              if [[ -s "$state_dir/active" ]]; then
+                while read -r id; do
+                  hypr_lua dispatch "hl.dsp.focus({ workspace = \"$id\" })" 2>/dev/null || true
+                done < "$state_dir/active"
+              fi
             fi
-            rm -f "$state_dir/workspaces" "$state_dir/disabled"
+            rm -f "$state_dir/workspaces" "$state_dir/disabled" "$state_dir/rules" "$state_dir/active" "$state_dir/focused"
           }
 
           remove_output() {
@@ -362,6 +407,7 @@
               width="''${SUNSHINE_CLIENT_WIDTH:-1920}"
               height="''${SUNSHINE_CLIENT_HEIGHT:-1080}"
               fps="''${SUNSHINE_CLIENT_FPS:-60}"
+              remember_focus "$name"
               create_and_configure "$name" "''${width}x''${height}@''${fps}" "$scale" "$width" "$height"
               apply_layout "$name" "$(effective_layout "''${4:-extend}")"
               ;;
