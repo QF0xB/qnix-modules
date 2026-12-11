@@ -72,6 +72,21 @@
             default = "1";
             description = "Hyprland scale applied to the virtual Moonlight output.";
           };
+
+          layout = lib.mkOption {
+            type = lib.types.enum [
+              "extend"
+              "primary"
+              "exclusive"
+            ];
+            default = "extend";
+            description = ''
+              How the virtual Moonlight output relates to physical monitors while streaming.
+              extend: add it as an extra screen. primary: move all workspaces onto it and back on disconnect.
+              exclusive: like primary, and disable physical monitors until the stream ends.
+              Override at runtime with `qnix-remote-display layout <mode>`.
+            '';
+          };
         };
       };
 
@@ -251,6 +266,58 @@
             printf 'Active headless output: %s (%s, scale %s)\n' "$name" "$mode" "$scale"
           }
 
+          state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/qnix-remote-display"
+
+          effective_layout() {
+            local default="$1"
+            if [[ -f "$state_dir/layout" ]]; then
+              cat "$state_dir/layout"
+            else
+              printf '%s\n' "$default"
+            fi
+          }
+
+          apply_layout() {
+            local name="$1"
+            local layout="$2"
+            mkdir -p "$state_dir"
+            rm -f "$state_dir/workspaces" "$state_dir/disabled"
+            case "$layout" in
+              primary|exclusive)
+                hyprctl workspaces -j \
+                  | jq -r --arg name "$name" '.[] | select(.id > 0 and .monitor != $name) | "\(.id) \(.monitor)"' \
+                  > "$state_dir/workspaces"
+                local id monitor
+                while read -r id monitor; do
+                  hyprctl dispatch moveworkspacetomonitor "$id" "$name" >/dev/null
+                done < "$state_dir/workspaces"
+                ;;
+            esac
+            if [[ "$layout" == exclusive ]]; then
+              hyprctl monitors -j | jq -r --arg name "$name" '.[] | select(.name != $name) | .name' > "$state_dir/disabled"
+              local output
+              while read -r output; do
+                hyprctl keyword monitor "$output,disable" >/dev/null
+              done < "$state_dir/disabled"
+            fi
+            hyprctl dispatch focusmonitor "$name" >/dev/null 2>&1 || true
+          }
+
+          restore_layout() {
+            if [[ -s "$state_dir/disabled" ]]; then
+              # Re-reading the config re-enables the physical monitors with their configured modes.
+              hyprctl reload >/dev/null
+            fi
+            if [[ -s "$state_dir/workspaces" ]]; then
+              local id monitor
+              while read -r id monitor; do
+                hyprctl dispatch moveworkspacetomonitor "$id" "$monitor" >/dev/null 2>&1 \
+                  || printf 'qnix-remote-display: could not move workspace %s back to %s\n' "$id" "$monitor" >&2
+              done < "$state_dir/workspaces"
+            fi
+            rm -f "$state_dir/workspaces" "$state_dir/disabled"
+          }
+
           remove_output() {
             local name="$1"
             ensure_hypr_env
@@ -269,10 +336,42 @@
               height="''${SUNSHINE_CLIENT_HEIGHT:-1080}"
               fps="''${SUNSHINE_CLIENT_FPS:-60}"
               create_and_configure "$name" "''${width}x''${height}@''${fps}" "$scale" "$width" "$height"
+              apply_layout "$name" "$(effective_layout "''${4:-extend}")"
               ;;
             sunshine-stop)
               name="''${2:-SUNSHINE}"
-              remove_output "$name"
+              ensure_hypr_env
+              if [[ -s "$state_dir/disabled" ]]; then
+                restore_layout
+                remove_output "$name"
+              else
+                remove_output "$name"
+                restore_layout
+              fi
+              ;;
+            layout)
+              case "''${2:-}" in
+                extend|primary|exclusive)
+                  mkdir -p "$state_dir"
+                  printf '%s\n' "$2" > "$state_dir/layout"
+                  printf 'Layout for the next stream: %s\n' "$2"
+                  ;;
+                reset)
+                  rm -f "$state_dir/layout"
+                  printf 'Layout override removed; using the NixOS default.\n'
+                  ;;
+                "")
+                  if [[ -f "$state_dir/layout" ]]; then
+                    printf 'Layout override: %s\n' "$(cat "$state_dir/layout")"
+                  else
+                    printf 'No layout override; using the NixOS default.\n'
+                  fi
+                  ;;
+                *)
+                  printf 'Usage: qnix-remote-display layout [extend|primary|exclusive|reset]\n' >&2
+                  exit 2
+                  ;;
+              esac
               ;;
             on)
               mode="''${2:-1920x1080@60}"
@@ -297,7 +396,7 @@
               hyprctl monitors -j | jq -r '.[] | "\(.name): \(.width)x\(.height)@\(.refreshRate) scale=\(.scale)"'
               ;;
             *)
-              printf 'Usage: qnix-remote-display <on [WxH@Hz] [scale] [name] | off [name] | status | sunshine-start [name] [scale] | sunshine-stop [name]>\n' >&2
+              printf 'Usage: qnix-remote-display <on [WxH@Hz] [scale] [name] | off [name] | status | layout [extend|primary|exclusive|reset] | sunshine-start [name] [scale] [layout] | sunshine-stop [name]>\n' >&2
               exit 2
               ;;
           esac
@@ -318,7 +417,7 @@
             global_prep_cmd = lib.mkDefault (
               builtins.toJSON [
                 {
-                  do = "${lib.getExe remoteDisplayHelper} sunshine-start ${cfg.host.autoResolution.outputName} ${cfg.host.autoResolution.scale}";
+                  do = "${lib.getExe remoteDisplayHelper} sunshine-start ${cfg.host.autoResolution.outputName} ${cfg.host.autoResolution.scale} ${cfg.host.autoResolution.layout}";
                   undo = "${lib.getExe remoteDisplayHelper} sunshine-stop ${cfg.host.autoResolution.outputName}";
                 }
               ]
@@ -408,7 +507,7 @@
 
             lan_host = sys.argv[1]
             initrd_port = int(sys.argv[2])
-            mac = sys.argv[3]
+            mac = sys.argv[3] if len(sys.argv) > 3 else ""
 
             def tcp_open(host, port, timeout=1.0):
                 try:
