@@ -27,6 +27,7 @@ assert
     "desktop.hyprland.special-workspaces"
     "desktop.noctalia"
     "desktop.noctalia-greeter"
+    "desktop.remote-desktop"
     "desktop.screenshots"
     "desktop.sound"
     "desktop.terminal"
@@ -62,6 +63,7 @@ assert
     "persist"
     "security.gnome-keyring"
     "security.gpg"
+    "security.openssh"
     "security.polkit"
     "security.sops"
     "security.yubikey"
@@ -75,6 +77,7 @@ assert
     "system.boot"
     "system.localisation"
     "system.plymouth"
+    "system.remote-unlock"
     "system.users"
   ];
 assert
@@ -90,6 +93,8 @@ assert
     "nvidia"
     "pentest-vms"
     "pentesting"
+    "remote-client"
+    "remote-host"
     "secrets"
     "shell"
     "workstation"

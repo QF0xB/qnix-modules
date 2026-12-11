@@ -92,9 +92,11 @@ let
   fileManagerFeature = qnix.features."apps.file-manager";
   bootFeature = qnix.features."system.boot";
   plymouthFeature = qnix.features."system.plymouth";
+  remoteUnlockFeature = qnix.features."system.remote-unlock";
   waylandFeature = qnix.features."desktop.wayland";
   displayManagerFeature = qnix.features."desktop.displaymanager";
   noctaliaGreeterFeature = qnix.features."desktop.noctalia-greeter";
+  remoteDesktopFeature = qnix.features."desktop.remote-desktop";
   localisationFeature = qnix.features."system.localisation";
   hyprlandFeature = qnix.features."desktop.hyprland";
   hyprlandKeybindsFeature = qnix.features."desktop.hyprland.keybinds";
@@ -135,6 +137,7 @@ let
   fontsFeature = qnix.features."appearance.fonts";
   gpgFeature = qnix.features."security.gpg";
   gnomeKeyringFeature = qnix.features."security.gnome-keyring";
+  opensshFeature = qnix.features."security.openssh";
   polkitFeature = qnix.features."security.polkit";
   sopsFeature = qnix.features."security.sops";
   yubikeyFeature = qnix.features."security.yubikey";
@@ -337,6 +340,92 @@ let
             origin = "pam://check";
             mappings.check = [ "key-handle,public-key,es256,+presence" ];
           };
+        };
+      }
+    ]
+  );
+  yubikeyUsbipExportEvaluation = mkNixos (
+    yubikeyFeature.optionModules
+    ++ yubikeyFeature.nixosModules
+    ++ [
+      {
+        qnix.security.yubikey.usbip.export.enable = true;
+      }
+    ]
+  );
+  yubikeyUsbipImportEvaluation = mkNixos (
+    yubikeyFeature.optionModules
+    ++ yubikeyFeature.nixosModules
+    ++ [
+      {
+        qnix.security.yubikey.usbip.import = {
+          enable = true;
+          peers = [
+            "qframe13.qf0xb.local"
+            "qpcv1.qf0xb.local"
+          ];
+        };
+      }
+    ]
+  );
+  opensshEvaluation = mkNixos (
+    persistFeature.optionModules
+    ++ impermanenceFeature.optionModules
+    ++ opensshFeature.optionModules
+    ++ opensshFeature.nixosModules
+    ++ [
+      {
+        qnix.storage.impermanence.enable = true;
+      }
+    ]
+  );
+  remoteUnlockEvaluation = mkNixos (
+    remoteUnlockFeature.optionModules
+    ++ remoteUnlockFeature.nixosModules
+    ++ [
+      {
+        qnix.system.remote-unlock.ssh.authorizedKeys = [ "ssh-ed25519 AAAA check@remote" ];
+      }
+    ]
+  );
+  nvidiaEarlyKmsEvaluation = mkNixos (
+    nvidiaFeature.optionModules
+    ++ nvidiaFeature.nixosModules
+    ++ [
+      {
+        qnix.hardware.nvidia.earlyKms = true;
+      }
+    ]
+  );
+  remoteDesktopHostEvaluation = mkNixos (
+    persistFeature.optionModules
+    ++ remoteDesktopFeature.optionModules
+    ++ remoteDesktopFeature.nixosModules
+    ++ [
+      {
+        qnix.desktop.remote-desktop.host.enable = true;
+      }
+    ]
+  );
+  remoteDesktopClientHomeEvaluation = mkHome (
+    remoteDesktopFeature.optionModules
+    ++ remoteDesktopFeature.__homeModuleFor "standalone-home"
+    ++ [
+      {
+        qnix.desktop.remote-desktop.client.enable = true;
+      }
+    ]
+  );
+  paseoRemoteNixosEvaluation = mkNixos (
+    persistFeature.optionModules
+    ++ paseoFeature.optionModules
+    ++ paseoFeature.nixosModules
+    ++ [
+      {
+        qnix.apps.paseo = {
+          user = "check";
+          listenAddress = "0.0.0.0";
+          allowedInterfaces = [ "wt0" ];
         };
       }
     ]
@@ -1002,9 +1091,11 @@ in
     fileManagerFeature
     bootFeature
     plymouthFeature
+    remoteUnlockFeature
     waylandFeature
     displayManagerFeature
     noctaliaGreeterFeature
+    remoteDesktopFeature
     localisationFeature
     hyprlandFeature
     hyprlandKeybindsFeature
@@ -1028,6 +1119,7 @@ in
     fontsFeature
     gpgFeature
     gnomeKeyringFeature
+    opensshFeature
     polkitFeature
     sopsFeature
     yubikeyFeature
@@ -1060,6 +1152,14 @@ in
     gnomeKeyringEvaluation
     gnomeKeyringGuiEvaluation
     yubikeyEvaluation
+    yubikeyUsbipExportEvaluation
+    yubikeyUsbipImportEvaluation
+    opensshEvaluation
+    remoteUnlockEvaluation
+    nvidiaEarlyKmsEvaluation
+    remoteDesktopHostEvaluation
+    remoteDesktopClientHomeEvaluation
+    paseoRemoteNixosEvaluation
     polkitEvaluation
     polkitDisabledEvaluation
     stylixHomeEvaluation

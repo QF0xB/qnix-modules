@@ -20,6 +20,7 @@ confirmation.
 | `system.packages`     | NixOS              | `base`                | —            | —           | planned  | Shared system packages              |
 | `system.users`        | NixOS              | `base`                | —            | —           | implemented | User declarations and defaults      |
 | `system.plymouth`     | NixOS              | `desktop`             | —            | —           | implemented | Boot splash and theme               |
+| `system.remote-unlock` | NixOS             | `remote-host`         | —            | `/persist/etc/ssh/initrd_ssh_host_ed25519_key` | finished | Systemd-initrd SSH LUKS unlock on port 2222 and Ethernet Wake-on-LAN |
 
 ## Shell and user environment
 
@@ -57,6 +58,7 @@ confirmation.
 | `security.polkit`        | NixOS              | Client-selected          | —              | —              | implemented | Polkit service and user power-action policy |
 | `security.sops`          | NixOS              | `secrets`               | External sops-nix | `.config/sops` | implemented | Age-backed secret declarations and deployment |
 | `security.gpg`           | NixOS + Home       | Client-selected          | —              | `.gnupg`       | implemented | GPG agent, pinentry, SSH-agent support, and public-key configuration |
+| `security.openssh`       | NixOS              | `remote-host`            | —              | `/persist/etc/ssh/ssh_host_ed25519_key` | finished | Key-only OpenSSH daemon with interface-scoped firewall and persisted host keys |
 | `security.gnome-keyring` | NixOS              | Client-selected          | —              | `.local/share/keyrings` | implemented | GNOME Keyring service, PAM integration, and optional Seahorse |
 | `security.yubikey`       | NixOS              | Client-selected          | `security.gpg` | U2F mappings and smart-card state | implemented | Optional YubiKey login, sudo, GPG smart-card, and context-aware GUI integration |
 
@@ -74,6 +76,7 @@ confirmation.
 |---------------------------------------|--------------------|------------|---------------------|--------------------|---------|----------------------------------|
 | `desktop.displaymanager`              | NixOS              | Optional | `desktop.wayland`  | —                  | implemented | SDDM display manager and theme   |
 | `desktop.noctalia-greeter`             | NixOS              | `hyprland` | `desktop.wayland`, `system.localisation` | `/var/lib/noctalia-greeter` | implemented | Noctalia login greeter through greetd |
+| `desktop.remote-desktop`               | NixOS + Home       | `remote-host`, `remote-client` | — | `.config/sunshine`, `.config/Moonlight Game Streaming Project` | finished | Sunshine NVIDIA/Wayland remote host (wt0-scoped) and Moonlight client |
 | `desktop.wayland`                     | NixOS + Home       | `hyprland` | `security.polkit`  | —                  | implemented | Wayland session, XWayland, and desktop portals |
 | `desktop.hyprland`                    | NixOS + Home       | `hyprland` | `desktop.wayland`   | —                  | implemented | Main compositor                  |
 | `desktop.hyprland.keybinds`           | Home               | `hyprland` | `desktop.hyprland`  | —                  | implemented | Hyprland keybindings             |

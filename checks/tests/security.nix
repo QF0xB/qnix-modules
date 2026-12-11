@@ -134,4 +134,26 @@ assert builtins.elem pkgs.gnupg
   yubikeyEvaluation.config.systemd.user.services.yubikey-touch-detector.path;
 assert yubikeyEvaluation.config.systemd.user.services.yubikey-touch-detector.serviceConfig.ExecStart
   == "${pkgs.yubikey-touch-detector}/bin/yubikey-touch-detector --notify";
+assert builtins.elem "usbip-core" yubikeyUsbipExportEvaluation.config.boot.kernelModules;
+assert builtins.elem "usbip-host" yubikeyUsbipExportEvaluation.config.boot.kernelModules;
+assert yubikeyUsbipExportEvaluation.config.networking.firewall.interfaces.wt0.allowedTCPPorts == [ 3240 ];
+assert builtins.hasAttr "qnix-yubikey-usbip-export" yubikeyUsbipExportEvaluation.config.systemd.services;
+assert builtins.elem "qnix-yubikey-share" (
+  map (package: package.pname or package.name) yubikeyUsbipExportEvaluation.config.environment.systemPackages
+);
+assert builtins.match ".*qnix-yubikey-usbip-export\\.service.*" yubikeyUsbipExportEvaluation.config.security.polkit.extraConfig != null;
+assert builtins.elem "usbip-core" yubikeyUsbipImportEvaluation.config.boot.kernelModules;
+assert builtins.elem "vhci-hcd" yubikeyUsbipImportEvaluation.config.boot.kernelModules;
+assert builtins.hasAttr "qnix-yubikey-usbip-import" yubikeyUsbipImportEvaluation.config.systemd.services;
+assert yubikeyUsbipImportEvaluation.config.systemd.services.qnix-yubikey-usbip-import.wantedBy == [ "multi-user.target" ];
+assert opensshFeature.supportedEnvironments == [ "nixos" ];
+assert opensshEvaluation.config.services.openssh.enable;
+assert !opensshEvaluation.config.services.openssh.openFirewall;
+assert opensshEvaluation.config.services.openssh.settings.PermitRootLogin == "no";
+assert opensshEvaluation.config.services.openssh.settings.PasswordAuthentication == false;
+assert opensshEvaluation.config.services.openssh.settings.AllowAgentForwarding == "no";
+assert opensshEvaluation.config.networking.firewall.interfaces.wt0.allowedTCPPorts == [ 22 ];
+assert
+  (builtins.head opensshEvaluation.config.services.openssh.hostKeys).path
+  == "/persist/etc/ssh/ssh_host_ed25519_key";
 pkgs.runCommand "qnix-security-check" { } "touch $out"

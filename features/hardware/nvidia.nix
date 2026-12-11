@@ -37,15 +37,29 @@
         default = "stable";
         description = "NVIDIA driver branch supplied by the active kernel package set.";
       };
+
+      earlyKms = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether to load NVIDIA kernel modules in initrd so Plymouth and LUKS prompts render on secondary outputs such as HDMI KVMs.";
+      };
     };
 
   nixos =
     {
       cfg,
       config,
+      lib,
       ...
     }:
     {
+      boot.initrd.kernelModules = lib.mkIf cfg.earlyKms [
+        "nvidia"
+        "nvidia_modeset"
+        "nvidia_uvm"
+        "nvidia_drm"
+      ];
+
       hardware.graphics = {
         enable = true;
         enable32Bit = cfg.enable32Bit;

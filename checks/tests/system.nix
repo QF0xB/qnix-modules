@@ -74,4 +74,19 @@ assert
   ];
 assert nvfHomeEvaluation.config.programs.nvf.enable;
 assert nvfHomeEvaluation.config.programs.nvf.defaultEditor;
+assert remoteUnlockFeature.supportedEnvironments == [ "nixos" ];
+assert remoteUnlockEvaluation.config.boot.initrd.network.enable;
+assert remoteUnlockEvaluation.config.boot.initrd.network.ssh.enable;
+assert remoteUnlockEvaluation.config.boot.initrd.network.ssh.port == 2222;
+assert
+  remoteUnlockEvaluation.config.boot.initrd.network.ssh.hostKeys == [
+    "/persist/etc/ssh/initrd_ssh_host_ed25519_key"
+  ];
+assert
+  remoteUnlockEvaluation.config.boot.initrd.network.ssh.authorizedKeys == [
+    "ssh-ed25519 AAAA check@remote"
+  ];
+assert remoteUnlockEvaluation.config.boot.initrd.systemd.network.enable;
+assert !remoteUnlockEvaluation.config.boot.initrd.systemd.network.wait-online.enable;
+assert remoteUnlockEvaluation.config.systemd.network.links."99-qnix-wol".linkConfig.WakeOnLan == "magic";
 pkgs.runCommand "qnix-system-check" { } "touch $out"

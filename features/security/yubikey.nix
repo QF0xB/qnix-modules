@@ -63,6 +63,46 @@
           description = "Origin value passed to PAM U2F.";
         };
       };
+
+      usbip = {
+        export = {
+          enable = lib.mkEnableOption "exporting a local YubiKey over USB/IP for remote Moonlight sessions";
+
+          interface = lib.mkOption {
+            type = lib.types.str;
+            default = "wt0";
+            description = "Network interface on which the firewall allows USB/IP connections.";
+          };
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            default = 3240;
+            description = "TCP port on which usbipd listens.";
+          };
+        };
+
+        import = {
+          enable = lib.mkEnableOption "importing a remote YubiKey over USB/IP via vhci-hcd";
+
+          peers = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Remote hosts (e.g. NetBird FQDNs) polled for exported Yubico USB/IP devices.";
+          };
+
+          port = lib.mkOption {
+            type = lib.types.port;
+            default = 3240;
+            description = "TCP port on remote USB/IP exporters.";
+          };
+
+          pollIntervalSeconds = lib.mkOption {
+            type = lib.types.int;
+            default = 3;
+            description = "Seconds between peer checks when no remote YubiKey is attached.";
+          };
+        };
+      };
     };
 
   nixos =
@@ -75,6 +115,11 @@
     }:
     let
       u2fEnabled = cfg.login || cfg.sudo || cfg.polkit;
+      usbipExportEnabled = cfg.usbip.export.enable;
+      usbipImportEnabled = cfg.usbip.import.enable;
+      usbipAny = usbipExportEnabled || usbipImportEnabled;
+      usbipPkg = config.boot.kernelPackages.usbip;
+
       authFile = pkgs.writeText "qnix-yubikey-u2f-mappings" (
         lib.concatStringsSep "\n" (
           lib.mapAttrsToList (
@@ -82,6 +127,147 @@
           ) cfg.u2f.mappings
         )
       );
+
+      usbipBindScript = pkgs.writeShellApplication {
+        name = "qnix-yubikey-usbip-bind";
+        runtimeInputs = [
+          usbipPkg
+          pkgs.gawk
+        ];
+        text = ''
+          state_file="/run/qnix-yubikey-usbip/busids"
+          : > "$state_file"
+          mapfile -t busids < <(usbip list -p -l | awk -F'[=#]' '$4 ~ /^1050:/ { print $2 }')
+          if [[ ''${#busids[@]} -eq 0 ]]; then
+            printf 'qnix-yubikey-usbip: no YubiKey (1050:*) plugged in\n' >&2
+            exit 1
+          fi
+          for busid in "''${busids[@]}"; do
+            usbip bind -b "$busid"
+            printf '%s\n' "$busid" >> "$state_file"
+          done
+        '';
+      };
+
+      usbipUnbindScript = pkgs.writeShellApplication {
+        name = "qnix-yubikey-usbip-unbind";
+        runtimeInputs = [
+          usbipPkg
+          pkgs.gawk
+        ];
+        text = ''
+          state_file="/run/qnix-yubikey-usbip/busids"
+          if [[ -f "$state_file" ]]; then
+            while IFS= read -r busid; do
+              [[ -n "$busid" ]] && usbip unbind -b "$busid" || true
+            done < "$state_file"
+            rm -f "$state_file"
+          else
+            while IFS= read -r busid; do
+              [[ -n "$busid" ]] && usbip unbind -b "$busid" || true
+            done < <(usbip list -p -l | awk -F'[=#]' '$4 ~ /^1050:/ { print $2 }')
+          fi
+        '';
+      };
+
+      yubikeyShareHelper = pkgs.writeShellApplication {
+        name = "qnix-yubikey-share";
+        runtimeInputs = [
+          pkgs.systemd
+          pkgs.libnotify
+        ];
+        text = ''
+          unit="qnix-yubikey-usbip-export.service"
+          notify() {
+            if [[ -n "''${DISPLAY:-''${WAYLAND_DISPLAY:-}}" ]]; then
+              notify-send "YubiKey Passthrough" "$1" || true
+            fi
+            printf '%s\n' "$1"
+          }
+
+          cmd="''${1:-status}"
+          case "$cmd" in
+            on|start)
+              if systemctl start "$unit"; then
+                notify "Sharing YubiKey over USB/IP (detached locally)."
+              else
+                notify "Failed to share YubiKey. Check that a YubiKey is plugged in."
+                exit 1
+              fi
+              ;;
+            off|stop)
+              systemctl stop "$unit"
+              notify "Stopped sharing YubiKey (restored locally)."
+              ;;
+            toggle)
+              if systemctl is-active --quiet "$unit"; then
+                systemctl stop "$unit"
+                notify "Stopped sharing YubiKey (restored locally)."
+              elif systemctl start "$unit"; then
+                notify "Sharing YubiKey over USB/IP (detached locally)."
+              else
+                notify "Failed to share YubiKey. Check that a YubiKey is plugged in."
+                exit 1
+              fi
+              ;;
+            status)
+              if systemctl is-active --quiet "$unit"; then
+                printf 'active (YubiKey shared over USB/IP)\n'
+              else
+                printf 'inactive (YubiKey local)\n'
+              fi
+              ;;
+            *)
+              printf 'Usage: qnix-yubikey-share <on|off|toggle|status>\n' >&2
+              exit 2
+              ;;
+          esac
+        '';
+      };
+
+      yubikeyShareDesktop = pkgs.makeDesktopItem {
+        name = "qnix-yubikey-share";
+        desktopName = "Toggle YubiKey Passthrough";
+        comment = "Share or reclaim local YubiKey over NetBird USB/IP for Moonlight";
+        exec = "${lib.getExe yubikeyShareHelper} toggle";
+        icon = "security-high";
+        categories = [
+          "System"
+          "Utility"
+        ];
+      };
+
+      usbipImportWatcher = pkgs.writeShellApplication {
+        name = "qnix-yubikey-usbip-watch";
+        runtimeInputs = [
+          usbipPkg
+          pkgs.coreutils
+          pkgs.gawk
+          pkgs.gnugrep
+        ];
+        text = ''
+          port=${lib.escapeShellArg (toString cfg.usbip.import.port)}
+          interval=${lib.escapeShellArg (toString cfg.usbip.import.pollIntervalSeconds)}
+          peers=(${lib.concatMapStringsSep " " lib.escapeShellArg cfg.usbip.import.peers})
+
+          while true; do
+            if ! usbip port 2>/dev/null | grep -qi '(1050:'; then
+              for peer in "''${peers[@]}"; do
+                if timeout 1 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$peer" "$port" 2>/dev/null; then
+                  busid="$(usbip --tcp-port "$port" list -r "$peer" 2>/dev/null | awk '/\(1050:[0-9a-fA-F]{4}\)/ { sub(/:$/, "", $1); print $1; exit }')"
+                  if [[ -n "$busid" ]]; then
+                    if usbip --tcp-port "$port" attach -r "$peer" -b "$busid"; then
+                      printf 'Attached remote YubiKey %s from %s:%s\n' "$busid" "$peer" "$port"
+                      break
+                    fi
+                  fi
+                fi
+              done
+            fi
+            sleep "$interval"
+          done
+        '';
+      };
     in
     {
       assertions = [
@@ -89,7 +275,16 @@
           assertion = !u2fEnabled || cfg.u2f.mappings != { };
           message = "qnix.security.yubikey.u2f.mappings must be set when login, sudo or polkit authentication is enabled.";
         }
+        {
+          assertion = !usbipImportEnabled || cfg.usbip.import.peers != [ ];
+          message = "qnix.security.yubikey.usbip.import.peers must be non-empty when USB/IP import is enabled.";
+        }
       ];
+
+      boot.kernelModules =
+        lib.optional usbipAny "usbip-core"
+        ++ lib.optional usbipExportEnabled "usbip-host"
+        ++ lib.optional usbipImportEnabled "vhci-hcd";
 
       services.pcscd.enable = true;
       hardware.gpgSmartcards.enable = true;
@@ -104,7 +299,58 @@
       environment.systemPackages =
         lib.optionals cfg.gui [ pkgs.yubioath-flutter ]
         ++ lib.optional cfg.touchDetector pkgs.yubikey-touch-detector
-        ++ lib.optional u2fEnabled pkgs.pam_u2f;
+        ++ lib.optional u2fEnabled pkgs.pam_u2f
+        ++ lib.optional usbipAny usbipPkg
+        ++ lib.optionals usbipExportEnabled [
+          yubikeyShareHelper
+          yubikeyShareDesktop
+        ];
+
+      networking.firewall.interfaces = lib.mkIf usbipExportEnabled {
+        ${cfg.usbip.export.interface}.allowedTCPPorts = [ cfg.usbip.export.port ];
+      };
+
+      security.polkit.extraConfig = lib.mkIf usbipExportEnabled (
+        lib.mkAfter ''
+          polkit.addRule(function(action, subject) {
+            if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                action.lookup("unit") == "qnix-yubikey-usbip-export.service" &&
+                subject.local && subject.active && subject.isInGroup("wheel")) {
+              return polkit.Result.YES;
+            }
+          });
+        ''
+      );
+
+      systemd.services =
+        lib.optionalAttrs usbipExportEnabled {
+          qnix-yubikey-usbip-export = {
+            description = "Export local YubiKey over USB/IP for remote sessions";
+            after = [ "network-online.target" ];
+            wants = [ "network-online.target" ];
+            serviceConfig = {
+              Type = "simple";
+              RuntimeDirectory = "qnix-yubikey-usbip";
+              ExecStartPre = lib.getExe usbipBindScript;
+              ExecStart = "${usbipPkg}/bin/usbipd --tcp-port ${toString cfg.usbip.export.port}";
+              ExecStopPost = lib.getExe usbipUnbindScript;
+            };
+          };
+        }
+        // lib.optionalAttrs usbipImportEnabled {
+          qnix-yubikey-usbip-import = {
+            description = "Auto-attach remote YubiKey over USB/IP from trusted peers";
+            after = [ "network-online.target" ];
+            wants = [ "network-online.target" ];
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              Type = "simple";
+              ExecStart = lib.getExe usbipImportWatcher;
+              Restart = "always";
+              RestartSec = 5;
+            };
+          };
+        };
 
       systemd.user.services.yubikey-touch-detector = lib.mkIf cfg.touchDetector {
         description = "Notify when a YubiKey operation is waiting for a touch";

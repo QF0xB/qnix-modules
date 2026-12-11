@@ -24,6 +24,24 @@
         description = "User account under which the Paseo daemon runs.";
       };
 
+      listenAddress = lib.mkOption {
+        type = lib.types.str;
+        default = "127.0.0.1";
+        description = "Bind address for the Paseo daemon.";
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 6767;
+        description = "TCP port for the Paseo daemon.";
+      };
+
+      allowedInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Network interfaces on which the firewall allows inbound Paseo TCP connections.";
+      };
+
       plugins = lib.mkOption {
         type = lib.types.attrsOf lib.types.str;
         default = {
@@ -80,13 +98,17 @@
 
       environment.systemPackages = [ pkgs.paseo ];
 
+      networking.firewall.interfaces = lib.genAttrs cfg.allowedInterfaces (_: {
+        allowedTCPPorts = [ cfg.port ];
+      });
+
       systemd.services.paseo = {
         description = "Paseo daemon for AI coding agents";
         after = [ "network.target" ];
         wantedBy = [ "multi-user.target" ];
         environment = {
           PASEO_HOME = dataDir;
-          PASEO_LISTEN = "127.0.0.1:6767";
+          PASEO_LISTEN = "${cfg.listenAddress}:${toString cfg.port}";
         }
         // lib.optionalAttrs (!systemUser) {
           # Agents started by the daemon need the user's tools, including

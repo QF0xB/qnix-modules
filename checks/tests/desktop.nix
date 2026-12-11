@@ -534,6 +534,38 @@ assert pkgs.lib.hasSuffix "-xdg-open/bin" (
 assert paseoNixosEvaluation.config.systemd.services.paseo-plugins.serviceConfig.User == "check";
 assert pkgs.lib.hasInfix "paseo plugin install roundreddot/better-paseo --id better-paseo"
   paseoNixosEvaluation.config.systemd.services.paseo-plugins.script;
+assert paseoNixosEvaluation.config.systemd.services.paseo.environment.PASEO_LISTEN == "127.0.0.1:6767";
+assert paseoRemoteNixosEvaluation.config.systemd.services.paseo.environment.PASEO_LISTEN == "0.0.0.0:6767";
+assert paseoRemoteNixosEvaluation.config.networking.firewall.interfaces.wt0.allowedTCPPorts == [ 6767 ];
+assert
+  remoteDesktopFeature.supportedEnvironments == [
+    "nixos"
+    "integrated-home"
+    "standalone-home"
+  ];
+assert remoteDesktopHostEvaluation.config.services.sunshine.enable;
+assert remoteDesktopHostEvaluation.config.services.sunshine.capSysAdmin;
+assert !remoteDesktopHostEvaluation.config.services.sunshine.openFirewall;
+assert
+  remoteDesktopHostEvaluation.config.networking.firewall.interfaces.wt0.allowedTCPPorts == [
+    47984
+    47989
+    47990
+    48010
+  ];
+assert
+  remoteDesktopHostEvaluation.config.networking.firewall.interfaces.wt0.allowedUDPPorts == [
+    47998
+    47999
+    48000
+    48002
+    48010
+  ];
+assert builtins.elem ".config/sunshine" remoteDesktopHostEvaluation.config.qnix.persist.users."*".directories;
+assert builtins.elem "qnix-remote-display" (
+  map (package: package.pname or package.name) remoteDesktopHostEvaluation.config.environment.systemPackages
+);
+assert builtins.elem pkgs.moonlight-qt remoteDesktopClientHomeEvaluation.config.home.packages;
 assert opencodeHomeEvaluation.config.programs.opencode.enableMcpIntegration;
 assert builtins.elem "@satas/opencode-usage-bar@0.2.0"
   opencodeHomeEvaluation.config.programs.opencode.tui.plugin;

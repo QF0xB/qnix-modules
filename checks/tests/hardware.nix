@@ -26,6 +26,15 @@ assert !nvidiaEvaluation.config.hardware.nvidia.powerManagement.enable;
 assert
   nvidiaEvaluation.config.hardware.nvidia.package
   == nvidiaEvaluation.config.boot.kernelPackages.nvidiaPackages.stable;
+assert !(builtins.elem "nvidia_drm" nvidiaEvaluation.config.boot.initrd.kernelModules);
+assert builtins.all
+  (mod: builtins.elem mod nvidiaEarlyKmsEvaluation.config.boot.initrd.kernelModules)
+  [
+    "nvidia"
+    "nvidia_modeset"
+    "nvidia_uvm"
+    "nvidia_drm"
+  ];
 assert powerManagementFeature.supportedEnvironments == [ "nixos" ];
 assert powerManagementEvaluation.config.services.upower.enable;
 assert powerManagementEvaluation.config.services.power-profiles-daemon.enable;
