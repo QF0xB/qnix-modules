@@ -97,6 +97,7 @@ let
   displayManagerFeature = qnix.features."desktop.displaymanager";
   noctaliaGreeterFeature = qnix.features."desktop.noctalia-greeter";
   remoteDesktopFeature = qnix.features."desktop.remote-desktop";
+  clientPrNotifyFeature = qnix.features."desktop.client-pr-notify";
   localisationFeature = qnix.features."system.localisation";
   hyprlandFeature = qnix.features."desktop.hyprland";
   hyprlandKeybindsFeature = qnix.features."desktop.hyprland.keybinds";
@@ -416,6 +417,21 @@ let
       }
     ]
   );
+  clientPrNotifyHomeEvaluation = mkHome (
+    clientPrNotifyFeature.optionModules
+    ++ clientPrNotifyFeature.__homeModuleFor "standalone-home"
+    ++ [
+      {
+        qnix.desktop.client-pr-notify = {
+          enable = true;
+          owner = "QF0xB";
+          repo = "qnix-client";
+          titleContains = "chore(flake): flake lock update";
+          githubTokenPath = "/run/secrets/github-token";
+        };
+      }
+    ]
+  );
   paseoRemoteNixosEvaluation = mkNixos (
     persistFeature.optionModules
     ++ paseoFeature.optionModules
@@ -509,6 +525,20 @@ let
       {
         qnix.storage.impermanence.enable = true;
         qnix.storage.zfs.impermanenceReset.enable = false;
+      }
+    ]
+  );
+  zfsEncryptedRootEvaluation = mkNixos (
+    zfsFeature.optionModules
+    ++ zfsFeature.nixosModules
+    ++ [
+      {
+        networking.hostId = "12345678";
+        fileSystems."/" = {
+          device = "zroot/root";
+          fsType = "zfs";
+        };
+        boot.initrd.luks.devices.cryptroot.device = "/dev/disk/by-partlabel/disk-main-root";
       }
     ]
   );
@@ -1096,6 +1126,7 @@ in
     displayManagerFeature
     noctaliaGreeterFeature
     remoteDesktopFeature
+    clientPrNotifyFeature
     localisationFeature
     hyprlandFeature
     hyprlandKeybindsFeature
@@ -1159,6 +1190,7 @@ in
     nvidiaEarlyKmsEvaluation
     remoteDesktopHostEvaluation
     remoteDesktopClientHomeEvaluation
+    clientPrNotifyHomeEvaluation
     paseoRemoteNixosEvaluation
     polkitEvaluation
     polkitDisabledEvaluation
@@ -1173,6 +1205,7 @@ in
     zfsImpermanenceEvaluation
     zfsWithoutImpermanenceEvaluation
     zfsResetDisabledEvaluation
+    zfsEncryptedRootEvaluation
     firewallEvaluation
     addressingEvaluation
     networkmanagerEvaluation

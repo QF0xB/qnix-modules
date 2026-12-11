@@ -709,6 +709,25 @@ assert builtins.all
   ];
 assert builtins.elem ".config/pavucontrol.ini"
   hyprlandProfileEvaluation.config.qnix.persist.users."*".files;
+assert
+  clientPrNotifyHomeEvaluation.config.systemd.user.services.qnix-client-pr-notify.Unit.Requisite
+  == [ "graphical-session.target" ];
+assert
+  !(clientPrNotifyHomeEvaluation.config.systemd.user.services.qnix-client-pr-notify.Unit ? Requires);
+assert
+  clientPrNotifyHomeEvaluation.config.systemd.user.services.qnix-client-pr-notify.Unit.PartOf
+  == [ "graphical-session.target" ];
+assert
+  clientPrNotifyHomeEvaluation.config.systemd.user.timers.qnix-client-pr-notify.Install.WantedBy
+  == [ "graphical-session.target" ];
+assert
+  clientPrNotifyHomeEvaluation.config.systemd.user.timers.qnix-client-pr-notify.Unit.PartOf
+  == [ "graphical-session.target" ];
+assert
+  clientPrNotifyHomeEvaluation.config.systemd.user.timers.qnix-client-pr-notify.Timer.OnActiveSec
+  == "120s";
+assert
+  !(clientPrNotifyHomeEvaluation.config.systemd.user.timers.qnix-client-pr-notify.Timer ? OnBootSec);
 pkgs.runCommand "qnix-desktop-check"
   {
     desktopConfig = noctaliaHomeEvaluation.config.xdg.configFile."noctalia/config.toml".source;

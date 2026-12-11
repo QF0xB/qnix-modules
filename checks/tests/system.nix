@@ -88,7 +88,11 @@ assert
   ];
 assert remoteUnlockEvaluation.config.boot.initrd.systemd.network.enable;
 assert !remoteUnlockEvaluation.config.boot.initrd.systemd.network.wait-online.enable;
-assert remoteUnlockEvaluation.config.systemd.network.links."10-qnix-wol".linkConfig.WakeOnLan == "magic";
+assert
+  builtins.match ".*systemd-tty-ask-password-agent --watch.*"
+    remoteUnlockEvaluation.config.boot.initrd.systemd.contents."/etc/profile".text != null;
+assert
+  remoteUnlockEvaluation.config.systemd.network.links."10-qnix-wol".linkConfig.WakeOnLan == "magic";
 assert builtins.hasAttr "qnix-wol" remoteUnlockEvaluation.config.systemd.services;
 pkgs.runCommand "qnix-system-check"
   {

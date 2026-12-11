@@ -19,6 +19,9 @@ assert
 assert
   builtins.match ".*zfs rollback -r zroot/root@blank.*" zfsImpermanenceEvaluation.config.boot.initrd.systemd.services.qnix-impermanence-reset.script
   != null;
+assert !(zfsWithoutImpermanenceEvaluation.config.boot.initrd.systemd.services ? zfs-import-zroot);
+assert builtins.elem "cryptsetup.target"
+  zfsEncryptedRootEvaluation.config.boot.initrd.systemd.services.zfs-import-zroot.after;
 assert persistEvaluation.config.qnix.persist.root.directories == [ ];
 assert persistEvaluation.config.qnix.persist.users == { };
 assert persistConfiguredEvaluation.config.qnix.persist.root.directories == [ "/var/lib/example" ];

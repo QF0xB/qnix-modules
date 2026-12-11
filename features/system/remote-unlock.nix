@@ -108,7 +108,7 @@
           storePaths = [ askPasswordAgent ];
           contents."/etc/profile".text = ''
             if [ -t 0 ]; then
-              ${askPasswordAgent}
+              ${askPasswordAgent} --watch
             fi
           '';
         };

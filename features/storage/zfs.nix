@@ -59,6 +59,39 @@
     }:
     let
       impermanenceEnabled = lib.attrByPath [ "qnix" "storage" "impermanence" "enable" ] false config;
+      hasInitrdLuks = config.boot.initrd.luks.devices != { };
+      zfsRootPools = lib.unique (
+        map (fs: lib.head (lib.splitString "/" fs.device)) (
+          lib.filter (
+            fs:
+            fs.fsType == "zfs"
+            && builtins.isString fs.device
+            && (
+              fs.neededForBoot
+              || lib.elem fs.mountPoint [
+                "/"
+                "/nix"
+                "/nix/store"
+                "/var"
+                "/var/log"
+                "/var/lib"
+                "/var/lib/nixos"
+                "/etc"
+                "/usr"
+              ]
+            )
+          ) (lib.attrValues config.fileSystems)
+        )
+      );
+      zfsImportLuksServices = lib.listToAttrs (
+        map (
+          pool:
+          lib.nameValuePair "zfs-import-${pool}" {
+            # Wait for LUKS unlock before starting the 60s ZFS import loop so slow remote unlocks do not time out.
+            after = [ "cryptsetup.target" ];
+          }
+        ) zfsRootPools
+      );
     in
     {
       services.zfs = {
@@ -68,9 +101,10 @@
         trim.interval = cfg.trim.interval;
       };
 
-      boot.initrd.systemd.services.qnix-impermanence-reset =
-        lib.mkIf (impermanenceEnabled && cfg.impermanenceReset.enable)
-          {
+      boot.initrd.systemd.services = lib.mkMerge [
+        (lib.mkIf hasInitrdLuks zfsImportLuksServices)
+        {
+          qnix-impermanence-reset = lib.mkIf (impermanenceEnabled && cfg.impermanenceReset.enable) {
             description = "Reset the impermanent ZFS root dataset";
             wantedBy = [ "initrd.target" ];
             after = [
@@ -91,5 +125,7 @@
               zfs rollback -r ${cfg.impermanenceReset.dataset}@${cfg.impermanenceReset.snapshot}
             '';
           };
+        }
+      ];
     };
 }

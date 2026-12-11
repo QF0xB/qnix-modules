@@ -103,7 +103,9 @@
       systemd.user.services.qnix-client-pr-notify = lib.mkIf cfg.enable {
         Unit = {
           Description = "Notify about matching GitHub pull requests";
-          Requires = [ "graphical-session.target" ];
+          # Requisite checks that graphical-session.target is already active without starting it.
+          Requisite = [ "graphical-session.target" ];
+          PartOf = [ "graphical-session.target" ];
           After = [ "graphical-session.target" ];
         };
         Service = {
@@ -117,12 +119,16 @@
       };
 
       systemd.user.timers.qnix-client-pr-notify = lib.mkIf cfg.enable {
-        Unit.Description = "Run the GitHub pull request notifier after login";
+        Unit = {
+          Description = "Run the GitHub pull request notifier after login";
+          PartOf = [ "graphical-session.target" ];
+          After = [ "graphical-session.target" ];
+        };
         Timer = {
-          OnBootSec = "${toString cfg.bootDelaySec}s";
+          OnActiveSec = "${toString cfg.bootDelaySec}s";
           Unit = "qnix-client-pr-notify.service";
         };
-        Install.WantedBy = [ "timers.target" ];
+        Install.WantedBy = [ "graphical-session.target" ];
       };
     };
 }
