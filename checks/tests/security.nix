@@ -163,4 +163,15 @@ assert
     "sntrup761x25519-sha512"
     "sntrup761x25519-sha512@openssh.com"
   ];
-pkgs.runCommand "qnix-security-check" { } "touch $out"
+pkgs.runCommand "qnix-security-check"
+  {
+    usbipImportUnit = yubikeyUsbipImportEvaluation.config.systemd.services.qnix-yubikey-usbip-import.serviceConfig.ExecStart;
+    usbipExportStart = yubikeyUsbipExportEvaluation.config.systemd.services.qnix-yubikey-usbip-export.serviceConfig.ExecStartPre;
+    usbipExportStop = yubikeyUsbipExportEvaluation.config.systemd.services.qnix-yubikey-usbip-export.serviceConfig.ExecStopPost;
+  }
+  ''
+    test -x "$usbipImportUnit"
+    test -x "$usbipExportStart"
+    test -x "$usbipExportStop"
+    touch $out
+  ''

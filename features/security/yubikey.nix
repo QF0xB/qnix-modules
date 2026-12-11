@@ -244,6 +244,7 @@
           pkgs.coreutils
           pkgs.gawk
           pkgs.gnugrep
+          pkgs.netcat-openbsd
         ];
         text = ''
           port=${lib.escapeShellArg (toString cfg.usbip.import.port)}
@@ -253,7 +254,7 @@
           while true; do
             if ! usbip port 2>/dev/null | grep -qi '(1050:'; then
               for peer in "''${peers[@]}"; do
-                if timeout 1 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$peer" "$port" 2>/dev/null; then
+                if nc -z -w 1 "$peer" "$port" 2>/dev/null; then
                   busid="$(usbip --tcp-port "$port" list -r "$peer" 2>/dev/null | awk '/\(1050:[0-9a-fA-F]{4}\)/ { sub(/:$/, "", $1); print $1; exit }')"
                   if [[ -n "$busid" ]]; then
                     if usbip --tcp-port "$port" attach -r "$peer" -b "$busid"; then
