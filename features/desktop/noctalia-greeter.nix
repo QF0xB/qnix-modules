@@ -71,7 +71,7 @@
 
       services.greetd.settings.initial_session = lib.mkIf cfg.autoLogin.enable {
         user = cfg.autoLogin.user;
-        command = "${lib.getExe pkgs.uwsm} start -S -F ${lib.getExe pkgs.hyprland}";
+        command = "${lib.getExe pkgs.uwsm} start -F ${lib.getExe pkgs.hyprland}";
       };
 
       services.displayManager.noctalia-greeter = {

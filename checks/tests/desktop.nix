@@ -40,7 +40,7 @@ in
 assert !(noctaliaGreeterEvaluation.config.services.greetd.settings ? initial_session);
 assert autoLoginEvaluation.config.services.greetd.settings.initial_session.user == "check";
 assert !autoLoginEvaluation.config.services.greetd.restart;
-assert pkgs.lib.hasInfix "uwsm start -S -F"
+assert pkgs.lib.hasInfix "uwsm start -F"
   autoLoginEvaluation.config.services.greetd.settings.initial_session.command;
 assert pkgs.lib.hasInfix "noctalia msg session lock" startupHook;
 assert pkgs.lib.hasInfix "restore" startupHook;
