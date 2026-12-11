@@ -47,7 +47,13 @@
       persistHostKey = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to store the Ed25519 host key under /persist when impermanence is enabled.";
+        description = "Whether to store the PQC hybrid ML-DSA-44 + Ed25519 host key under /persist when impermanence is enabled.";
+      };
+
+      pqcOnlyKex = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to restrict SSH key exchange to post-quantum hybrid algorithms (ML-KEM-768 / sntrup761).";
       };
     };
 
@@ -60,7 +66,11 @@
     }:
     let
       impermanenceEnabled = lib.attrByPath [ "qnix" "storage" "impermanence" "enable" ] false config;
-      usePersistedKey = cfg.persistHostKey && impermanenceEnabled;
+      hostKeyPath =
+        if cfg.persistHostKey && impermanenceEnabled then
+          "/persist/etc/ssh/ssh_host_mldsa44_ed25519_key"
+        else
+          "/etc/ssh/ssh_host_mldsa44_ed25519_key";
     in
     {
       services.openssh = {
@@ -68,10 +78,10 @@
         ports = cfg.ports;
         openFirewall = cfg.openFirewall;
 
-        hostKeys = lib.mkIf usePersistedKey [
+        hostKeys = [
           {
-            path = "/persist/etc/ssh/ssh_host_ed25519_key";
-            type = "ed25519";
+            path = hostKeyPath;
+            type = "mldsa44-ed25519";
           }
         ];
 
@@ -80,6 +90,11 @@
           PasswordAuthentication = cfg.passwordAuthentication;
           KbdInteractiveAuthentication = cfg.passwordAuthentication;
           AllowAgentForwarding = if cfg.allowAgentForwarding then "yes" else "no";
+          KexAlgorithms = lib.mkIf cfg.pqcOnlyKex [
+            "mlkem768x25519-sha256"
+            "sntrup761x25519-sha512"
+            "sntrup761x25519-sha512@openssh.com"
+          ];
         };
       };
 

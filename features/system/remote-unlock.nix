@@ -19,8 +19,8 @@
 
         hostKeys = lib.mkOption {
           type = lib.types.listOf (lib.types.either lib.types.str lib.types.path);
-          default = [ "/persist/etc/ssh/initrd_ssh_host_ed25519_key" ];
-          description = "Dedicated initrd SSH host key paths copied into the initrd at switch time via boot.initrd.secrets.";
+          default = [ "/persist/etc/ssh/initrd_ssh_host_mldsa44_ed25519_key" ];
+          description = "Dedicated PQC initrd SSH host key paths copied into the initrd at switch time via boot.initrd.secrets.";
         };
 
         authorizedKeys = lib.mkOption {

@@ -155,5 +155,12 @@ assert opensshEvaluation.config.services.openssh.settings.AllowAgentForwarding =
 assert opensshEvaluation.config.networking.firewall.interfaces.wt0.allowedTCPPorts == [ 22 ];
 assert
   (builtins.head opensshEvaluation.config.services.openssh.hostKeys).path
-  == "/persist/etc/ssh/ssh_host_ed25519_key";
+  == "/persist/etc/ssh/ssh_host_mldsa44_ed25519_key";
+assert (builtins.head opensshEvaluation.config.services.openssh.hostKeys).type == "mldsa44-ed25519";
+assert
+  opensshEvaluation.config.services.openssh.settings.KexAlgorithms == [
+    "mlkem768x25519-sha256"
+    "sntrup761x25519-sha512"
+    "sntrup761x25519-sha512@openssh.com"
+  ];
 pkgs.runCommand "qnix-security-check" { } "touch $out"

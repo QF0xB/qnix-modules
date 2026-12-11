@@ -80,7 +80,7 @@ assert remoteUnlockEvaluation.config.boot.initrd.network.ssh.enable;
 assert remoteUnlockEvaluation.config.boot.initrd.network.ssh.port == 2222;
 assert
   remoteUnlockEvaluation.config.boot.initrd.network.ssh.hostKeys == [
-    "/persist/etc/ssh/initrd_ssh_host_ed25519_key"
+    "/persist/etc/ssh/initrd_ssh_host_mldsa44_ed25519_key"
   ];
 assert
   remoteUnlockEvaluation.config.boot.initrd.network.ssh.authorizedKeys == [
