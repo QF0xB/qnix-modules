@@ -27,13 +27,20 @@ For startup locking without autologin, set
 
 `qnix.security.yubikey.login = true` enables the enrolled YubiKey as an
 alternative to the account password for console login, Noctalia's greeter and
-lockscreen, and SDDM. `qnix.security.yubikey.sudo = true` does the same for sudo.
+lockscreen, and SDDM. `qnix.security.yubikey.sudo = true` and
+`qnix.security.yubikey.polkit = true` enable YubiKey authentication for sudo
+and polkit prompts.
 
-Password authentication runs first. A correct password succeeds without a
-YubiKey. To use the key instead, submit an empty password and touch the enrolled
-key when prompted. Integrated Noctalia sessions allow empty submissions when
+For `login` and `sddm`, password authentication runs first so GNOME Keyring
+receives the password even while the YubiKey is plugged in. To use the key
+instead, submit an empty password and touch the enrolled key when prompted.
+Noctalia's greeter and integrated lockscreen allow empty submissions when
 YubiKey login is enabled. An empty password alone never authenticates an account
-with a nonempty password. Missing or failed keys still require a valid password.
+with a nonempty password.
+
+For `sudo` and `polkit-1`, `pam_u2f` runs first so touching the plugged-in key
+approves elevation without typing a password; when the key is unplugged, PAM
+falls through to the password prompt.
 
 ## Keyring unlock
 

@@ -68,6 +68,7 @@
   nixos =
     {
       cfg,
+      config,
       lib,
       pkgs,
       ...
@@ -128,14 +129,37 @@
         };
       };
 
-      # pam_u2f keeps nixpkgs' rule order, ahead of the password. With the key
-      # plugged in it waits for a touch; without it, it fails at once and the
-      # stack falls through to the password prompt.
-      security.pam.services = lib.mapAttrs (_: enabled: lib.mkIf enabled { u2f.enable = true; }) {
-        login = cfg.login;
-        sddm = cfg.login;
-        sudo = cfg.sudo;
-        polkit-1 = cfg.polkit;
+      # Login services put password before pam_u2f so GNOME Keyring receives the
+      # password even when the YubiKey is plugged in; empty submissions fall
+      # through to U2F touch. Non-login elevation prompts (sudo, polkit-1) keep
+      # nixpkgs' rule order ahead of the password.
+      security.pam.services = lib.mapAttrs (
+        name: serviceCfg:
+        lib.mkIf serviceCfg.enable (
+          {
+            u2f.enable = true;
+          }
+          // lib.optionalAttrs serviceCfg.afterPassword {
+            rules.auth.u2f.order = config.security.pam.services.${name}.rules.auth.unix.order + 10;
+          }
+        )
+      ) {
+        login = {
+          enable = cfg.login;
+          afterPassword = true;
+        };
+        sddm = {
+          enable = cfg.login;
+          afterPassword = true;
+        };
+        sudo = {
+          enable = cfg.sudo;
+          afterPassword = false;
+        };
+        polkit-1 = {
+          enable = cfg.polkit;
+          afterPassword = false;
+        };
       };
     };
 }

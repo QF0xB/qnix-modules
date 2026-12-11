@@ -30,8 +30,7 @@ assert builtins.all
     && auth.unix.control == "sufficient"
     && auth.u2f.enable
     && auth.u2f.control == "sufficient"
-    && auth.u2f.order < auth.unix.order
-    && (!(auth ? unix-early) || auth.u2f.order < auth.unix-early.order)
+    && auth.unix.order < auth.u2f.order
     && auth.u2f.order < auth.deny.order
     && auth.deny.enable
     && auth.deny.control == "required"
@@ -39,11 +38,30 @@ assert builtins.all
   [
     "login"
     "sddm"
+  ];
+assert builtins.all
+  (
+    name:
+    let
+      auth = pam.${name}.rules.auth;
+    in
+    auth.unix.enable
+    && auth.unix.control == "sufficient"
+    && auth.u2f.enable
+    && auth.u2f.control == "sufficient"
+    && auth.u2f.order < auth.unix.order
+    && (!(auth ? unix-early) || auth.u2f.order < auth.unix-early.order)
+    && auth.u2f.order < auth.deny.order
+    && auth.deny.enable
+    && auth.deny.control == "required"
+  )
+  [
     "sudo"
     "polkit-1"
   ];
 assert pam.login.rules.auth.unix-early.order < pam.login.rules.auth.gnome_keyring.order;
 assert pam.login.rules.auth.gnome_keyring.order < pam.login.rules.auth.unix.order;
+assert pam.login.rules.auth.unix.order < pam.login.rules.auth.u2f.order;
 assert
   gpgFeature.supportedEnvironments == [
     "nixos"

@@ -11,6 +11,19 @@ let
       }
     ];
   };
+  yubikeyGreeterEvaluation = noctaliaGreeterEvaluation.extendModules {
+    modules =
+      yubikeyFeature.optionModules
+      ++ yubikeyFeature.nixosModules
+      ++ [
+        {
+          qnix.security.yubikey = {
+            login = true;
+            u2f.mappings.check = [ "key-handle,public-key,es256,+presence" ];
+          };
+        }
+      ];
+  };
   lockedHome = mkHome (
     waylandFeature.optionModules
     ++ waylandFeature.__homeModuleFor "standalone-home"
@@ -298,6 +311,10 @@ assert noctaliaGreeterEvaluation.config.services.greetd.enable;
 assert !noctaliaGreeterEvaluation.config.services.displayManager.sddm.enable;
 assert noctaliaGreeterEvaluation.config.security.pam.services.greetd.enable;
 assert noctaliaGreeterEvaluation.config.security.pam.services.login.enable;
+assert
+  !noctaliaGreeterEvaluation.config.services.displayManager.noctalia-greeter.settings.auth.allow_empty_password;
+assert
+  yubikeyGreeterEvaluation.config.services.displayManager.noctalia-greeter.settings.auth.allow_empty_password;
 assert
   noctaliaGreeterEvaluation.config.services.displayManager.noctalia-greeter.settings.keyboard.layout
   == "de";

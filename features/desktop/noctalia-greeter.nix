@@ -79,6 +79,9 @@
         package = cfg.package;
         settings = lib.mkMerge [
           {
+            auth.allow_empty_password = lib.mkDefault (
+              lib.attrByPath [ "qnix" "security" "yubikey" "login" ] false config
+            );
             session.default = lib.mkDefault "Hyprland (uwsm-managed)";
             keyboard = {
               layout = lib.mkDefault config.services.xserver.xkb.layout;
