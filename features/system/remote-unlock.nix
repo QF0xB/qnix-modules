@@ -60,6 +60,25 @@
     }:
     let
       askPasswordAgent = lib.getExe' config.boot.initrd.systemd.package "systemd-tty-ask-password-agent";
+      wolScript = pkgs.writeShellApplication {
+        name = "qnix-wol-arm";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.ethtool
+          pkgs.gnugrep
+        ];
+        text = ''
+          for dev in /sys/class/net/*; do
+            [[ -d "$dev/device" ]] || continue
+            [[ ! -d "$dev/wireless" ]] || continue
+            [[ "$(cat "$dev/type")" == "1" ]] || continue
+            iface="$(basename "$dev")"
+            if ethtool "$iface" 2>/dev/null | grep -qE 'Supports Wake-on:.*g'; then
+              ethtool -s "$iface" wol g || true
+            fi
+          done
+        '';
+      };
     in
     {
       boot.initrd = lib.mkIf cfg.ssh.enable {
@@ -95,9 +114,21 @@
         };
       };
 
-      systemd.network.links."99-qnix-wol" = lib.mkIf cfg.wakeOnLan {
+      # Ordered before systemd's 99-default.link (systemd applies the first matching .link file).
+      systemd.network.links."10-qnix-wol" = lib.mkIf cfg.wakeOnLan {
         matchConfig.Type = "ether";
         linkConfig.WakeOnLan = "magic";
+      };
+
+      systemd.services.qnix-wol = lib.mkIf cfg.wakeOnLan {
+        description = "Arm Ethernet Wake-on-LAN magic packet support";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "network.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = lib.getExe wolScript;
+        };
       };
 
       # NetworkManager's integer bitmask 64 corresponds to NM_SETTING_WIRED_WAKE_ON_LAN_MAGIC.

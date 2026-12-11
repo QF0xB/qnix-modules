@@ -88,5 +88,13 @@ assert
   ];
 assert remoteUnlockEvaluation.config.boot.initrd.systemd.network.enable;
 assert !remoteUnlockEvaluation.config.boot.initrd.systemd.network.wait-online.enable;
-assert remoteUnlockEvaluation.config.systemd.network.links."99-qnix-wol".linkConfig.WakeOnLan == "magic";
-pkgs.runCommand "qnix-system-check" { } "touch $out"
+assert remoteUnlockEvaluation.config.systemd.network.links."10-qnix-wol".linkConfig.WakeOnLan == "magic";
+assert builtins.hasAttr "qnix-wol" remoteUnlockEvaluation.config.systemd.services;
+pkgs.runCommand "qnix-system-check"
+  {
+    wolExec = remoteUnlockEvaluation.config.systemd.services.qnix-wol.serviceConfig.ExecStart;
+  }
+  ''
+    test -x "$wolExec"
+    touch $out
+  ''
