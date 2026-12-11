@@ -5,6 +5,9 @@
     "standalone-home"
   ];
 
+  # xdg-permission-store saves Wayland portal grants (screencast, etc.) here.
+  persistence.users."*".directories = [ ".local/share/flatpak/db" ];
+
   options =
     { lib, ... }:
     {

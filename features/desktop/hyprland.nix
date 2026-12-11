@@ -10,6 +10,9 @@
     home = [ "desktop.wayland" ];
   };
 
+  # xdg-desktop-portal-hyprland persists screencopy restore tokens here.
+  persistence.users."*".directories = [ ".local/share/xdg-desktop-portal-hyprland" ];
+
   options =
     {
       context,
@@ -164,6 +167,12 @@
           hyprland
           uwsm
         ];
+
+      xdg.configFile."hypr/xdph.conf".text = ''
+        screencopy {
+          allow_token_by_default = true
+        }
+      '';
 
       wayland.windowManager.hyprland = {
         enable = true;

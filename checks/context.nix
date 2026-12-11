@@ -115,7 +115,8 @@ let
   terminalFeature = qnix.features."desktop.terminal";
   xdgFoldersFeature = qnix.features."desktop.xdg-folders";
   displayManagerEvaluation = mkNixos (
-    waylandFeature.optionModules
+    persistFeature.optionModules
+    ++ waylandFeature.optionModules
     ++ waylandFeature.nixosModules
     ++ displayManagerFeature.optionModules
     ++ displayManagerFeature.nixosModules
@@ -408,12 +409,47 @@ let
       }
     ]
   );
+  remoteDesktopAutoResHostEvaluation = mkNixos (
+    persistFeature.optionModules
+    ++ remoteDesktopFeature.optionModules
+    ++ remoteDesktopFeature.nixosModules
+    ++ [
+      {
+        qnix.desktop.remote-desktop.host = {
+          enable = true;
+          autoResolution.enable = true;
+        };
+      }
+    ]
+  );
   remoteDesktopClientHomeEvaluation = mkHome (
     remoteDesktopFeature.optionModules
     ++ remoteDesktopFeature.__homeModuleFor "standalone-home"
     ++ [
       {
         qnix.desktop.remote-desktop.client.enable = true;
+      }
+    ]
+  );
+  remoteDesktopClientHyprlandEvaluation = mkHome (
+    waylandFeature.optionModules
+    ++ waylandFeature.__homeModuleFor "standalone-home"
+    ++ hyprlandFeature.optionModules
+    ++ hyprlandFeature.__homeModuleFor "standalone-home"
+    ++ remoteDesktopFeature.optionModules
+    ++ remoteDesktopFeature.__homeModuleFor "standalone-home"
+    ++ [
+      {
+        qnix.desktop.remote-desktop.client = {
+          enable = true;
+          targets.qpcv2 = {
+            host = "qpcv2.qf0xb.local";
+            initrdSshHost = "qpcv2-initrd";
+            pikvmSshHost = "pikvm";
+            pikvmUrl = "https://pikvm.qf0xb.local/kvm/";
+            lanHost = "qpcv2";
+          };
+        };
       }
     ]
   );
@@ -615,14 +651,17 @@ let
   plymouthEvaluation = mkNixos (
     [ stylix.nixosModules.stylix ] ++ plymouthFeature.optionModules ++ plymouthFeature.nixosModules
   );
-  waylandNixosEvaluation = mkNixos (waylandFeature.optionModules ++ waylandFeature.nixosModules);
+  waylandNixosEvaluation = mkNixos (
+    persistFeature.optionModules ++ waylandFeature.optionModules ++ waylandFeature.nixosModules
+  );
   waylandHomeEvaluation = mkHome (
     waylandFeature.optionModules
     ++ waylandFeature.__homeModuleFor "standalone-home"
     ++ [ { qnix.desktop.wayland.xdgOpenUsePortal = true; } ]
   );
   hyprlandNixosEvaluation = mkNixos (
-    waylandFeature.optionModules
+    persistFeature.optionModules
+    ++ waylandFeature.optionModules
     ++ waylandFeature.nixosModules
     ++ hyprlandFeature.optionModules
     ++ hyprlandFeature.nixosModules
@@ -1189,7 +1228,9 @@ in
     remoteUnlockEvaluation
     nvidiaEarlyKmsEvaluation
     remoteDesktopHostEvaluation
+    remoteDesktopAutoResHostEvaluation
     remoteDesktopClientHomeEvaluation
+    remoteDesktopClientHyprlandEvaluation
     clientPrNotifyHomeEvaluation
     paseoRemoteNixosEvaluation
     polkitEvaluation

@@ -565,7 +565,29 @@ assert builtins.elem ".config/sunshine" remoteDesktopHostEvaluation.config.qnix.
 assert builtins.elem "qnix-remote-display" (
   map (package: package.pname or package.name) remoteDesktopHostEvaluation.config.environment.systemPackages
 );
+assert !(remoteDesktopHostEvaluation.config.services.sunshine.settings ? capture);
+assert remoteDesktopAutoResHostEvaluation.config.services.sunshine.settings.capture == "wlr";
+assert
+  remoteDesktopAutoResHostEvaluation.config.services.sunshine.settings.output_name == "SUNSHINE";
+assert
+  let
+    prepCmds = builtins.fromJSON (
+      builtins.unsafeDiscardStringContext
+        remoteDesktopAutoResHostEvaluation.config.services.sunshine.settings.global_prep_cmd
+    );
+    first = builtins.head prepCmds;
+  in
+  builtins.length prepCmds == 1
+  && pkgs.lib.hasInfix "qnix-remote-display sunshine-start SUNSHINE 1" first.do
+  && pkgs.lib.hasInfix "qnix-remote-display sunshine-stop SUNSHINE" first.undo;
 assert builtins.elem pkgs.moonlight-qt remoteDesktopClientHomeEvaluation.config.home.packages;
+assert builtins.elem "qpcv2-connect" (
+  map (package: package.pname or package.name)
+    remoteDesktopClientHyprlandEvaluation.config.home.packages
+);
+assert builtins.any (
+  rule: rule.name == "moonlight-stream-fullscreen" && (rule.fullscreen or false)
+) remoteDesktopClientHyprlandEvaluation.config.wayland.windowManager.hyprland.settings.window_rule;
 assert opencodeHomeEvaluation.config.programs.opencode.enableMcpIntegration;
 assert builtins.elem "@satas/opencode-usage-bar@0.2.0"
   opencodeHomeEvaluation.config.programs.opencode.tui.plugin;
@@ -706,7 +728,11 @@ assert builtins.all
     "Pictures/Screenshots"
     ".config/easyeffects"
     ".local/state/wireplumber"
+    ".local/share/flatpak/db"
+    ".local/share/xdg-desktop-portal-hyprland"
   ];
+assert pkgs.lib.hasInfix "allow_token_by_default = true"
+  hyprlandHomeEvaluation.config.xdg.configFile."hypr/xdph.conf".text;
 assert builtins.elem ".config/pavucontrol.ini"
   hyprlandProfileEvaluation.config.qnix.persist.users."*".files;
 assert
@@ -741,12 +767,20 @@ pkgs.runCommand "qnix-desktop-check"
     '';
     greeterConfig =
       noctaliaGreeterEvaluation.config.systemd.tmpfiles.settings."10-noctalia-greeter"."/var/lib/noctalia-greeter/greeter.toml"."L+".argument;
+    remoteDisplayBin = pkgs.lib.findFirst (
+      package: (package.pname or package.name) == "qnix-remote-display"
+    ) null remoteDesktopAutoResHostEvaluation.config.environment.systemPackages;
+    remoteConnectBin = pkgs.lib.findFirst (
+      package: (package.pname or package.name) == "qpcv2-connect"
+    ) null remoteDesktopClientHyprlandEvaluation.config.home.packages;
   }
   ''
     test -s "$desktopConfig"
     test -s "$laptopConfig"
     test -s "$overrideConfig"
     test -s "$greeterConfig"
+    test -x "$remoteDisplayBin/bin/qnix-remote-display"
+    test -x "$remoteConnectBin/bin/qpcv2-connect"
 
     export HOME="$TMPDIR/noctalia-home"
     mkdir -p "$HOME"
