@@ -250,7 +250,7 @@
               fi
             fi
 
-            hyprctl keyword monitor "$name,$mode,auto,$scale" >/dev/null
+            hypr_lua eval "hl.monitor({ output = \"$name\", mode = \"$mode\", position = \"auto\", scale = \"$scale\" })"
 
             if [[ -n "$expected_w" && -n "$expected_h" ]]; then
               for _ in $(seq 1 15); do
@@ -262,8 +262,22 @@
               done
             fi
 
-            hyprctl dispatch focusmonitor "$name" >/dev/null 2>&1 || true
+            hypr_lua dispatch "hl.dsp.focus({ monitor = \"$name\" })" || true
             printf 'Active headless output: %s (%s, scale %s)\n' "$name" "$mode" "$scale"
+          }
+
+          # Hyprland's Lua config mode: `hyprctl dispatch`/`eval` take Lua, and `hyprctl keyword` is gone.
+          # hyprctl exits 0 on Lua warnings, so treat any reply other than "ok" as a failure.
+          hypr_lua() {
+            local reply
+            if ! reply="$(hyprctl "$1" "$2" 2>&1)"; then
+              printf 'qnix-remote-display: hyprctl %s failed: %s\n' "$1" "$reply" >&2
+              return 1
+            fi
+            if [[ "$reply" != ok ]]; then
+              printf 'qnix-remote-display: hyprctl %s: %s\n' "$1" "$reply" >&2
+              return 1
+            fi
           }
 
           state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/qnix-remote-display"
@@ -284,34 +298,47 @@
             rm -f "$state_dir/workspaces" "$state_dir/disabled"
             case "$layout" in
               primary|exclusive)
+                # Show the workspace in use before the stream, or else the first one with windows.
+                local active target
+                active="$(hyprctl activeworkspace -j | jq -r '.id')"
+                target="$(hyprctl workspaces -j | jq -r --arg active "$active" --arg name "$name" '
+                  [.[] | select(.id > 0 and .monitor != $name and .windows > 0)]
+                  | (map(select((.id | tostring) == $active)) + sort_by(.id)) | .[0].id // empty')"
                 hyprctl workspaces -j \
                   | jq -r --arg name "$name" '.[] | select(.id > 0 and .monitor != $name) | "\(.id) \(.monitor)"' \
                   > "$state_dir/workspaces"
                 local id monitor
                 while read -r id monitor; do
-                  hyprctl dispatch moveworkspacetomonitor "$id" "$name" >/dev/null
+                  hypr_lua dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$name\" })" || true
                 done < "$state_dir/workspaces"
+                if [[ -n "$target" ]]; then
+                  hypr_lua dispatch "hl.dsp.focus({ workspace = \"$target\" })" || true
+                fi
                 ;;
             esac
             if [[ "$layout" == exclusive ]]; then
               hyprctl monitors -j | jq -r --arg name "$name" '.[] | select(.name != $name) | .name' > "$state_dir/disabled"
               local output
               while read -r output; do
-                hyprctl keyword monitor "$output,disable" >/dev/null
+                hypr_lua eval "hl.monitor({ output = \"$output\", disabled = true })"
               done < "$state_dir/disabled"
             fi
-            hyprctl dispatch focusmonitor "$name" >/dev/null 2>&1 || true
+            hypr_lua dispatch "hl.dsp.focus({ monitor = \"$name\" })" || true
           }
 
           restore_layout() {
             if [[ -s "$state_dir/disabled" ]]; then
-              # Re-reading the config re-enables the physical monitors with their configured modes.
+              local output
+              while read -r output; do
+                hypr_lua eval "hl.monitor({ output = \"$output\", disabled = false })" || true
+              done < "$state_dir/disabled"
+              # Re-enabled outputs come back at their preferred mode; reloading restores the configured layout.
               hyprctl reload >/dev/null
             fi
             if [[ -s "$state_dir/workspaces" ]]; then
               local id monitor
               while read -r id monitor; do
-                hyprctl dispatch moveworkspacetomonitor "$id" "$monitor" >/dev/null 2>&1 \
+                hypr_lua dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$monitor\" })" 2>/dev/null \
                   || printf 'qnix-remote-display: could not move workspace %s back to %s\n' "$id" "$monitor" >&2
               done < "$state_dir/workspaces"
             fi
