@@ -54,11 +54,15 @@
         }
         {
           name = "authentication-prompters";
-          match.class = "^(pinentry-|gcr-prompter|polkit-gnome-authentication-agent-1|org\.freedesktop\.PolicyKit1\.AuthenticationAgent).*$";
+          match.class = "^(pinentry-|gcr-prompter|polkit-gnome-authentication-agent-1|org\\.freedesktop\\.PolicyKit1\\.AuthenticationAgent).*$";
           stay_focused = true;
           float = true;
           center = true;
           dim_around = true;
+        }
+        {
+          name = "polkit-prompter-capture";
+          match.class = "^(polkit-gnome-authentication-agent-1|org\\.freedesktop\\.PolicyKit1\\.AuthenticationAgent).*$";
           no_screen_share = true;
         }
         {
@@ -265,5 +269,23 @@
         }
       ]
       ++ cfg.additionalRules;
+
+      wayland.windowManager.hyprland.extraConfig = ''
+        local credentialPromptCapture = hl.window_rule({
+          name = "credential-prompt-capture",
+          match = { class = "^(pinentry-|gcr-prompter).*$" },
+          no_screen_share = true,
+        })
+
+        local function syncCredentialPromptCapture()
+          local hide = hl.get_monitor("SUNSHINE") == nil
+          if credentialPromptCapture:is_enabled() ~= hide then
+            credentialPromptCapture:set_enabled(hide)
+          end
+        end
+
+        hl.on("monitor.layout_changed", syncCredentialPromptCapture)
+        syncCredentialPromptCapture()
+      '';
     };
 }
