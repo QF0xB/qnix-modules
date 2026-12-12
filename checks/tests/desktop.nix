@@ -589,11 +589,6 @@ assert builtins.any (
   rule: rule.name == "moonlight-stream-fullscreen" && (rule.fullscreen or false)
 ) remoteDesktopClientHyprlandEvaluation.config.wayland.windowManager.hyprland.settings.window_rule;
 assert opencodeHomeEvaluation.config.programs.opencode.enableMcpIntegration;
-assert builtins.elem "@satas/opencode-usage-bar@0.2.0"
-  opencodeHomeEvaluation.config.programs.opencode.tui.plugin;
-assert pkgs.lib.hasInfix "enabled = true"
-  opencodeHomeEvaluation.config.xdg.configFile."opencode/usage-bar.toml".text;
-assert builtins.hasAttr "opencode/auth.json" opencodeHomeEvaluation.config.xdg.stateFile;
 assert builtins.hasAttr "opencode/plugins/rtk.ts" opencodeHomeEvaluation.config.xdg.configFile;
 assert !(builtins.hasAttr "installRtkOpenCodeHook" opencodeHomeEvaluation.config.home.activation);
 assert builtins.hasAttr "agent-browser" opencodeHomeEvaluation.config.programs.opencode.skills;

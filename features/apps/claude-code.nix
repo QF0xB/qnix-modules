@@ -11,7 +11,6 @@
     directories = [
       ".claude"
       ".local/share/rtk"
-      ".plannotator"
     ];
     files = [ ".claude.json" ];
   };
@@ -22,14 +21,12 @@
       agentPlugins = pkgs.callPackage ../../packages/agent-plugins.nix { };
     in
     {
-      # The rtk and plannotator hooks and the codex-delegate skill call their
-      # CLIs by name.
+      # The rtk hook and the codex-delegate skill call their CLIs by name.
       home.packages = with pkgs.llm-agents; [
         pkgs.codex
         agent-browser
         officecli
         pdfvision
-        plannotator
         rtk
         agentPlugins.aislop
       ];

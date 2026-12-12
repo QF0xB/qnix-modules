@@ -157,25 +157,7 @@
           "investigate-first"
           "deep-research"
         ] (_: "deny");
-
-        tui.plugin = [ "@satas/opencode-usage-bar@0.2.0" ];
       };
-
-      xdg.configFile."opencode/usage-bar.toml".text = ''
-        [anthropic]
-        enabled = false
-
-        [openai]
-        enabled = true
-        show_5h = true
-        show_7d = true
-      '';
-
-      # opencode-usage-bar 0.2.0 reads OpenCode's auth store from the XDG
-      # state directory, while OpenCode writes it under XDG data.
-      xdg.stateFile."opencode/auth.json".source = config.lib.file.mkOutOfStoreSymlink (
-        "${config.xdg.dataHome}/opencode/auth.json"
-      );
 
       # The plugin `rtk init -g --opencode` installs, taken from the same rtk
       # release. Running `rtk init` during activation also patches the

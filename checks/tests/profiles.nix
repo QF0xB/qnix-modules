@@ -58,8 +58,6 @@ assert
   .matcher == "Bash";
 assert builtins.hasAttr "codex-delegate"
   developerHomeProfileEvaluation.config.programs.claude-code.skills;
-assert builtins.hasAttr "plannotator"
-  developerHomeProfileEvaluation.config.programs.claude-code.plugins;
 assert builtins.hasAttr "context7" developerHomeProfileEvaluation.config.programs.mcp.servers;
 assert
   developerHomeProfileEvaluation.config.programs.mcp.servers.cloudflare.url

@@ -444,6 +444,7 @@ let
           enable = true;
           targets.qpcv2 = {
             host = "qpcv2.qf0xb.local";
+            matchClientScale = true;
             initrdSshHost = "qpcv2-initrd";
             pikvmSshHost = "pikvm";
             pikvmUrl = "https://pikvm.qf0xb.local/kvm/";

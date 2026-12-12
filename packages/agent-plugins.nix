@@ -6,7 +6,6 @@
   fetchFromGitHub,
   jq,
   lib,
-  llm-agents,
   nodejs,
   runCommand,
   writeShellScript,
@@ -139,17 +138,6 @@ in
       chmod -R u+w $out/skills/git-workflow-and-versioning
       cp ${../skills/git-workflow-and-versioning/SKILL.md} \
         $out/skills/git-workflow-and-versioning/SKILL.md
-    '';
-
-    # Same constraint for the hook module, which only makes plan review
-    # non-blocking. Without it, Claude waits until the review is submitted.
-    plannotator = runCommand "plannotator-claude-plugin" { } ''
-      mkdir $out
-      cp -r ${llm-agents.plannotator.src}/apps/hook/{.claude-plugin,hooks} -t $out
-      chmod -R u+w $out
-      rm -r $out/hooks/mod
-      ${lib.getExe jq} 'del(.modules)' ${llm-agents.plannotator.src}/apps/hook/hooks/hooks.json \
-        > $out/hooks/hooks.json
     '';
   };
 

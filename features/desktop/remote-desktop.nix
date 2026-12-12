@@ -127,6 +127,11 @@
                     description = "Sunshine application name launched directly in Moonlight.";
                   };
 
+                  matchClientScale = lib.mkEnableOption ''
+                    streaming at the focused Hyprland monitor's logical resolution
+                    so remote UI matches the client desktop scale
+                  '';
+
                   sunshinePort = lib.mkOption {
                     type = lib.types.port;
                     default = 47984;
@@ -449,13 +454,18 @@
         name: target:
         pkgs.writeShellApplication {
           name = target.commandName;
-          runtimeInputs = [
-            cfg.client.package
-            pkgs.coreutils
-            pkgs.netcat-openbsd
-            pkgs.openssh
-            pkgs.xdg-utils
-          ];
+          runtimeInputs =
+            [
+              cfg.client.package
+              pkgs.coreutils
+              pkgs.netcat-openbsd
+              pkgs.openssh
+              pkgs.xdg-utils
+            ]
+            ++ lib.optionals target.matchClientScale [
+              pkgs.hyprland
+              pkgs.jq
+            ];
           text = ''
             host=${lib.escapeShellArg target.host}
             app=${lib.escapeShellArg target.app}
@@ -606,8 +616,25 @@
               exit 0
             fi
 
+            stream_args=(--display-mode fullscreen --capture-system-keys fullscreen)
+            ${lib.optionalString target.matchClientScale ''
+              # Match the focused monitor's logical size, rounded to even video dimensions.
+              if resolution="$(hyprctl monitors -j 2>/dev/null | jq -er '
+                first(.[] | select(.focused and .scale > 0) |
+                  .scale as $scale |
+                  (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) |
+                  map(. / $scale / 2 | round * 2) |
+                  select(all(.[]; . > 0)) |
+                  join("x"))
+              ' 2>/dev/null)"; then
+                stream_args+=(--resolution "$resolution")
+                printf '==> Using client desktop resolution %s\n' "$resolution"
+              else
+                printf '==> No focused Hyprland monitor found; using Moonlight resolution settings.\n' >&2
+              fi
+            ''}
             printf '==> Starting fullscreen Moonlight stream to %s (%s)...\n' "$host" "$app"
-            exec moonlight stream --display-mode fullscreen --capture-system-keys fullscreen "$host" "$app"
+            exec moonlight stream "''${stream_args[@]}" "$host" "$app"
           '';
         };
 
