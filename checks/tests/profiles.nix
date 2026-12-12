@@ -29,6 +29,7 @@ assert builtins.all
     "qnix-use-release"
     "qnix-sync-modules"
     "qnix-release"
+    "run"
   ];
 assert developerHomeProfileEvaluation.config.programs.nvf.enable;
 assert developerHomeProfileEvaluation.config.programs.git.enable;

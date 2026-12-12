@@ -7,6 +7,7 @@
     home = [
       "shell.fish"
       "shell.qnix-workflow"
+      "shell.run"
       "shell.starship"
       "shell.zsh"
     ];

@@ -71,6 +71,7 @@ assert
     "shell.fish"
     "shell.packages"
     "shell.qnix-workflow"
+    "shell.run"
     "shell.starship"
     "shell.zsh"
     "storage.impermanence"
