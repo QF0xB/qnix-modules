@@ -4,6 +4,7 @@ assert
   qnix.featureNames == [
     "appearance.fonts"
     "appearance.stylix"
+    "apps.accountctl"
     "apps.antigravity"
     "apps.bitwarden"
     "apps.browser"
