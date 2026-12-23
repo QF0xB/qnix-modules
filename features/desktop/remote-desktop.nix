@@ -118,7 +118,7 @@
 
                   host = lib.mkOption {
                     type = lib.types.str;
-                    description = "Moonlight/Sunshine hostname or NetBird FQDN (e.g. qpcv2.qf0xb.local).";
+                    description = "Moonlight/Sunshine hostname or NetBird FQDN (e.g. hephaestus.qf0xb.local).";
                   };
 
                   app = lib.mkOption {
@@ -140,7 +140,7 @@
 
                   pikvmSshHost = lib.mkOption {
                     type = lib.types.str;
-                    default = "pikvm";
+                    default = "argus";
                     description = "SSH host alias for the PiKVM Wake-on-LAN and jump bridge.";
                   };
 
@@ -152,7 +152,7 @@
 
                   initrdSshHost = lib.mkOption {
                     type = lib.types.str;
-                    description = "SSH host alias for initrd LUKS unlock (e.g. qpcv2-initrd).";
+                    description = "SSH host alias for initrd LUKS unlock (e.g. hephaestus-initrd).";
                   };
 
                   lanHost = lib.mkOption {

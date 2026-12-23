@@ -363,8 +363,8 @@ let
         qnix.security.yubikey.usbip.import = {
           enable = true;
           peers = [
-            "qframe13.qf0xb.local"
-            "qpcv1.qf0xb.local"
+            "hermes.qf0xb.local"
+            "daedalus.qf0xb.local"
           ];
         };
       }
@@ -442,13 +442,13 @@ let
       {
         qnix.desktop.remote-desktop.client = {
           enable = true;
-          targets.qpcv2 = {
-            host = "qpcv2.qf0xb.local";
+          targets.hephaestus = {
+            host = "hephaestus.qf0xb.local";
             matchClientScale = true;
-            initrdSshHost = "qpcv2-initrd";
-            pikvmSshHost = "pikvm";
-            pikvmUrl = "https://pikvm.qf0xb.local/kvm/";
-            lanHost = "qpcv2";
+            initrdSshHost = "hephaestus-initrd";
+            pikvmSshHost = "argus";
+            pikvmUrl = "https://argus.qf0xb.local/kvm/";
+            lanHost = "hephaestus";
           };
         };
       }

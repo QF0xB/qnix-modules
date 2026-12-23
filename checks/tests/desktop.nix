@@ -581,7 +581,7 @@ assert
   && pkgs.lib.hasInfix "qnix-remote-display sunshine-start SUNSHINE 1" first.do
   && pkgs.lib.hasInfix "qnix-remote-display sunshine-stop SUNSHINE" first.undo;
 assert builtins.elem pkgs.moonlight-qt remoteDesktopClientHomeEvaluation.config.home.packages;
-assert builtins.elem "qpcv2-connect" (
+assert builtins.elem "hephaestus-connect" (
   map (package: package.pname or package.name)
     remoteDesktopClientHyprlandEvaluation.config.home.packages
 );
@@ -766,7 +766,7 @@ pkgs.runCommand "qnix-desktop-check"
       package: (package.pname or package.name) == "qnix-remote-display"
     ) null remoteDesktopAutoResHostEvaluation.config.environment.systemPackages;
     remoteConnectBin = pkgs.lib.findFirst (
-      package: (package.pname or package.name) == "qpcv2-connect"
+      package: (package.pname or package.name) == "hephaestus-connect"
     ) null remoteDesktopClientHyprlandEvaluation.config.home.packages;
   }
   ''
@@ -775,7 +775,7 @@ pkgs.runCommand "qnix-desktop-check"
     test -s "$overrideConfig"
     test -s "$greeterConfig"
     test -x "$remoteDisplayBin/bin/qnix-remote-display"
-    test -x "$remoteConnectBin/bin/qpcv2-connect"
+    test -x "$remoteConnectBin/bin/hephaestus-connect"
 
     export HOME="$TMPDIR/noctalia-home"
     mkdir -p "$HOME"

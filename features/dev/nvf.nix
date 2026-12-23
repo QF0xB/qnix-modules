@@ -32,9 +32,15 @@
             "nvf"
             "qnix"
             "qf0xb"
-            "QPC"
             "QConfigVM"
-            "QFrame13"
+            "hermes"
+            "hephaestus"
+            "daedalus"
+            "argus"
+            "apollo"
+            "chronos"
+            "hestia"
+            "titan"
           ];
           description = "Additional spellchecking words.";
         };
