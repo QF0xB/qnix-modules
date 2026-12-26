@@ -30,7 +30,6 @@
       skills = {
         agent-browser = "${pkgs.llm-agents.agent-browser.src}/skills/agent-browser";
         git-signing = ../../skills/git-signing;
-        officecli = "${pkgs.llm-agents.officecli.src}/skills/officecli";
         pdfvision = "${pkgs.llm-agents.pdfvision.src}/skills/pdfvision";
       }
       // agentPlugins.skills;
@@ -98,7 +97,6 @@
         extraPackages =
           (with pkgs.llm-agents; [
             agent-browser
-            officecli
             pdfvision
             rtk
           ])

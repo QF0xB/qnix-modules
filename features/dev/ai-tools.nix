@@ -48,7 +48,6 @@
           tokscale
           codegraph
           ctx
-          officecli
           pdfvision
           rtk
           skills

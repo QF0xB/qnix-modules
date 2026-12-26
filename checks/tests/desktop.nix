@@ -476,8 +476,6 @@ assert builtins.elem pkgs.llm-agents.rtk
   opencodeHomeEvaluation.config.programs.opencode.extraPackages;
 assert builtins.elem pkgs.llm-agents.agent-browser
   opencodeHomeEvaluation.config.programs.opencode.extraPackages;
-assert builtins.elem pkgs.llm-agents.officecli
-  opencodeHomeEvaluation.config.programs.opencode.extraPackages;
 assert builtins.elem pkgs.llm-agents.pdfvision
   opencodeHomeEvaluation.config.programs.opencode.extraPackages;
 assert builtins.elem pkgs.opencode-desktop opencodeHomeEvaluation.config.home.packages;
@@ -593,7 +591,6 @@ assert builtins.hasAttr "opencode/plugins/rtk.ts" opencodeHomeEvaluation.config.
 assert !(builtins.hasAttr "installRtkOpenCodeHook" opencodeHomeEvaluation.config.home.activation);
 assert builtins.hasAttr "agent-browser" opencodeHomeEvaluation.config.programs.opencode.skills;
 assert builtins.hasAttr "git-signing" opencodeHomeEvaluation.config.programs.opencode.skills;
-assert builtins.hasAttr "officecli" opencodeHomeEvaluation.config.programs.opencode.skills;
 assert builtins.hasAttr "pdfvision" opencodeHomeEvaluation.config.programs.opencode.skills;
 assert builtins.hasAttr "git-workflow-and-versioning"
   opencodeHomeEvaluation.config.programs.opencode.skills;
@@ -611,7 +608,6 @@ assert builtins.all
     "ccusage"
     "codegraph"
     "ctx"
-    "officecli"
     "pdfvision"
     "rtk"
     "skills"
