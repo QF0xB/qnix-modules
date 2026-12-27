@@ -8,7 +8,7 @@
     {
       services.ollama = {
         enable = true;
-        package = pkgs.ollama-vulkan;
+        package = pkgs.callPackage ../../packages/ollama-vulkan.nix { };
         user = "ollama";
       };
 

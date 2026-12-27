@@ -52,7 +52,12 @@
     { };
 
   home =
-    { cfg, pkgs, ... }:
+    {
+      cfg,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       programs.nvf = {
         enable = true;
@@ -182,8 +187,11 @@
           spellcheck = {
             enable = cfg.spellcheck.enable;
             languages = cfg.spellcheck.languages;
-            extraSpellWords."en.utf-8" = cfg.spellcheck.additionalWords;
           };
+
+          additionalRuntimePaths = lib.optional (
+            cfg.spellcheck.enable && cfg.spellcheck.additionalWords != [ ]
+          ) (pkgs.callPackage ../../packages/nvf-spellfile.nix { words = cfg.spellcheck.additionalWords; });
 
           treesitter = {
             enable = true;

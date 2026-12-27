@@ -7,6 +7,6 @@
   home =
     { pkgs, ... }:
     {
-      home.packages = [ pkgs.devenv ];
+      home.packages = [ (pkgs.callPackage ../../packages/devenv.nix { }) ];
     };
 }

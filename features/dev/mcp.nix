@@ -35,11 +35,17 @@
                 enable = true;
                 args = [ config.xdg.userDirs.projects ];
               };
-              git.enable = true;
+              git = {
+                enable = true;
+                package = mcpPkgs.callPackage ../../packages/mcp-server-git.nix { };
+              };
               github.enable = true;
             }
             // lib.optionalAttrs (osConfig != null) {
-              nixos.enable = true;
+              nixos = {
+                enable = true;
+                package = mcpPkgs.callPackage ../../packages/mcp-nixos.nix { };
+              };
             };
           };
       servers = evaluated.config.settings.servers or { };

@@ -46,13 +46,15 @@
           agentsview
           ccusage
           tokscale
-          codegraph
           ctx
           pdfvision
           rtk
           skills
         ])
-        ++ [ qnixDev ];
+        ++ [
+          (pkgs.callPackage ../../packages/codegraph.nix { })
+          qnixDev
+        ];
 
       systemd.user.services = {
         qnix-ctx = {

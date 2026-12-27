@@ -1,6 +1,6 @@
-{ llm-agents }:
+{ callPackage }:
 
-llm-agents.codegraph.overrideAttrs (old: {
+(callPackage ./codegraph.nix { }).overrideAttrs (old: {
   postInstall = (old.postInstall or "") + ''
     mcp="$out/lib/node_modules/@colbymchenry/codegraph/dist/mcp"
     substituteInPlace "$mcp/tools.js" \
